@@ -47,37 +47,92 @@ window.WE = (() => {
     }
     return prev[n];
   };
-  const STOP = new Set(['a', 'an', 'the', 'some', 'my', 'your', 'of']);
+  // ── family feud answer matching ──
+  // filler words that never decide an answer ("brushing YOUR teeth", "talk TO strangers")
+  const STOP = new Set(['a', 'an', 'the', 'some', 'my', 'your', 'his', 'her', 'their', 'its', 'our', 'of', 'to', 'for', 'at', 'in',
+    'on', 'with', 'and', 'or', 'this', 'that', 'it', 'them', 'me', 'you', 'i', 'we', 'they', 'from', 'about', 'up', 'out', 'off',
+    'just', 'very', 'really', 'lot', 'lots', 'all']);
   const IRREGULAR = { feet: 'foot', teeth: 'tooth', geese: 'goose', mice: 'mouse', lice: 'louse', children: 'child',
     men: 'man', women: 'woman', people: 'person', oxen: 'ox', dice: 'die', knives: 'knife', wives: 'wife', lives: 'life',
     leaves: 'leaf', loaves: 'loaf', halves: 'half', shelves: 'shelf', wolves: 'wolf', calves: 'calf', elves: 'elf',
-    scarves: 'scarf', thieves: 'thief', cacti: 'cactus', fungi: 'fungus', octopi: 'octopus' };
-  // every plausible singular of a word (cookies → cookie/cooky, boxes → box, feet → foot)
-  const singulars = w => {
+    scarves: 'scarf', thieves: 'thief', cacti: 'cactus', fungi: 'fungus', octopi: 'octopus',
+    // irregular verbs that show up in answers
+    slept: 'sleep', overslept: 'oversleep', ate: 'eat', eaten: 'eat', drank: 'drink', stole: 'steal', stolen: 'steal',
+    wore: 'wear', worn: 'wear', lying: 'lie', dying: 'die', tying: 'tie', went: 'go', gone: 'go', got: 'get', bought: 'buy',
+    brought: 'bring', took: 'take', taken: 'take', threw: 'throw', thrown: 'throw', sang: 'sing', sung: 'sing', ran: 'run',
+    made: 'make', did: 'do', done: 'do', had: 'have', said: 'say', told: 'tell', saw: 'see', seen: 'see', left: 'leave', lost: 'lose' };
+  // every plausible base form of a word: plurals (cookies → cookie), verbs (brushing → brush, making → make, stopped → stop)
+  const stems = w => {
     const out = new Set([w]);
     if (IRREGULAR[w]) out.add(IRREGULAR[w]);
     if (w.length > 4 && w.endsWith('ies')) { out.add(w.slice(0, -3) + 'y'); out.add(w.slice(0, -1)); }
     if (w.length > 4 && w.endsWith('ves')) { out.add(w.slice(0, -3) + 'f'); out.add(w.slice(0, -3) + 'fe'); }
     if (w.length > 3 && w.endsWith('es')) out.add(w.slice(0, -2));
     if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) out.add(w.slice(0, -1));
+    const verb = b => { if (b.length < 2) return; out.add(b); out.add(b + 'e'); if (b.length > 2 && b.at(-1) === b.at(-2)) out.add(b.slice(0, -1)); };
+    if (w.length > 4 && w.endsWith('ing')) verb(w.slice(0, -3));
+    if (w.length > 4 && w.endsWith('ied')) out.add(w.slice(0, -3) + 'y');
+    else if (w.length > 4 && w.endsWith('ed')) { verb(w.slice(0, -2)); out.add(w.slice(0, -1)); }
     return [...out];
   };
-  // all keys for an answer: filler words dropped ("the toilet paper" = "toilet paper") unless that leaves nothing ("a" = "a")
-  const feudKeys = s => {
-    const words = norm(s).split(' ').filter(w => w && !STOP.has(w));
-    if (!words.length) return [squash(s)].filter(Boolean);
-    let keys = [''];
-    for (const w of words) { keys = keys.flatMap(k => singulars(w).map(v => k + v)); if (keys.length > 64) keys = keys.slice(0, 64); }
-    return keys;
+  // first halves of compound words that keep the second half's meaning: bath·tub, cup·cake, gold·fish, ear·ring, arm·chair.
+  // (deliberately no head·phones, lap·top, back·pack: those mean something else)
+  const COMPOUND = ['bath', 'bed', 'cup', 'gold', 'ear', 'fire', 'tooth', 'hair', 'snow', 'rain', 'foot', 'hand', 'arm', 'finger',
+    'toe', 'night', 'wine', 'coffee', 'birthday', 'christmas', 'beach', 'winter', 'kitchen', 'office', 'dinner'];
+  const splitCompound = w => {
+    for (const p of COMPOUND) if (w.length >= p.length + 3 && w.startsWith(p)) return [p, w.slice(p.length)];
+    return [w];
   };
+  const words = s => { const all = norm(s).split(' ').filter(Boolean), c = all.filter(w => !STOP.has(w)); return c.length ? c : all; };
+  // a typo is forgiven in longer words, but never in the first letter (dishes ≠ fishes, shower ≠ flower)
   const close = (a, b) => {
     if (a === b) return true;
+    if (!a || !b || a[0] !== b[0]) return false;
     const L = Math.min(a.length, b.length), d = lev(a, b);
     return (L >= 5 && d <= 1) || (L >= 9 && d <= 2);
   };
-  const feudMatch = (x, y) => {
-    const A = feudKeys(x), B = feudKeys(y);
-    return A.some(a => B.some(b => close(a, b)));
+  const wordEq = (a, b) => { const A = stems(a), B = stems(b); return A.some(x => B.some(y => close(x, y))); };
+  // every way of gluing an answer's words back together, using each word's base forms ("bath tub" = "bathtub")
+  const glued = ws => {
+    let keys = [''];
+    for (const w of ws) { keys = keys.flatMap(k => stems(w).map(v => k + v)); if (keys.length > 64) keys = keys.slice(0, 64); }
+    return keys;
+  };
+  // can every word of `small` be paired with a different word of `big`?
+  const covers = (small, big) => {
+    const used = new Set();
+    return small.every(w => { const i = big.findIndex((b, j) => !used.has(j) && wordEq(w, b)); if (i < 0) return false; used.add(i); return true; });
+  };
+  // 2 = the same answer, 1 = one answer sits inside the other ("phone" in "check my phone", "tub" in "bathtub"), 0 = different
+  const feudScore = (x, y) => {
+    const a = words(x), b = words(y);
+    if (!a.length || !b.length) return 0;
+    const ga = glued(a), gb = glued(b);
+    if (ga.some(p => gb.some(q => close(p, q)))) return 2;
+    if (a.length === b.length && covers(a, b)) return 2;                 // same words, any order: "teeth brushing" = "brush teeth"
+    const [sm, bg] = a.length <= b.length ? [a, b] : [b, a];
+    if (sm.join('').length < 3) return 0;
+    if (covers(sm, bg)) return 1;
+    const sa = a.flatMap(splitCompound), sb = b.flatMap(splitCompound);
+    const [ss, sl] = sa.length <= sb.length ? [sa, sb] : [sb, sa];
+    if (ss.length < sl.length && covers(ss, sl)) return 1;
+    return 0;
+  };
+  const feudMatch = (x, y) => feudScore(x, y) > 0;
+  // with a prompt's answer groups (couch = sofa): answers in the same group match, answers that clearly belong to
+  // different groups don't (ice ≠ ice cream), and anything else falls back to feudMatch
+  const feudGroup = (x, groups) => {
+    let best = 0, hit = [];
+    (groups || []).forEach((grp, i) => {
+      const sc = Math.max(0, ...grp.map(a => feudScore(x, a)));
+      if (sc > best) { best = sc; hit = [i]; } else if (sc && sc === best) hit.push(i);
+    });
+    return hit;
+  };
+  const feudSame = (x, y, groups) => {
+    const gx = feudGroup(x, groups), gy = feudGroup(y, groups);
+    if (gx.length && gy.length) return gx.some(i => gy.includes(i));
+    return feudMatch(x, y);
   };
   // case- and space-insensitive, and forgiving of a small typo in longer answers
   const nearly = (x, y) => {
@@ -141,5 +196,5 @@ window.WE = (() => {
   }
 
   return { PEER_PREFIX, PEER_OPTS, GAMES, DIE_ORDER, FACES, LOCK, esc, html, shuffle, uid, roomCode, pips,
-    norm, squash, nearly, hintMask, feudMatch, scramble, WHEEL, SECTOR, wheelEl, wheelSet, lockdown };
+    norm, squash, nearly, hintMask, feudMatch, feudScore, feudSame, scramble, WHEEL, SECTOR, wheelEl, wheelSet, lockdown };
 })();

@@ -659,10 +659,7 @@ HG.memory = {
 HG.feud = {
   parts(g) { return [g.a, g.b, ...g.aud]; },
   // loose match, or both answers fall in the same listed group for this prompt (couch = sofa)
-  same(g, x, y) {
-    if (WE.feudMatch(x, y)) return true;
-    return (g.same || []).some(grp => grp.some(a => WE.feudMatch(x, a)) && grp.some(a => WE.feudMatch(y, a)));
-  },
+  same(g, x, y) { return WE.feudSame(x, y, g.same); },
   init(g) {
     const it = pick('feud') || 'Name something you bring to a party';
     g.prompt = typeof it === 'string' ? it : it.q;

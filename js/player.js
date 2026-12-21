@@ -97,6 +97,10 @@ async function wake() { try { if ('wakeLock' in navigator && !wl) { wl = await n
 // ───────────────────────── rendering ─────────────────────────
 function setScreen(key, build) {
   if (ctl && ctl.destroy) ctl.destroy();
+  // drop focus first: iOS Safari leaves a ghost text cursor behind if a focused input is removed
+  const fe = document.activeElement;
+  if (fe && fe !== document.body && fe.blur) fe.blur();
+  window.getSelection && window.getSelection().removeAllRanges();
   app.innerHTML = ''; curKey = key;
   const r = build(app, view);
   ctl = typeof r === 'function' ? { update: r } : (r || {});

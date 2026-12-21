@@ -10,13 +10,12 @@ window.WE = (() => {
     unscramble: { name: 'Unscramble',   icon: '🔤', rules: 'Unscramble the word and type it in. First correct answer wins.' },
     rebus:      { name: 'Rebus',        icon: '🧩', rules: 'What word or phrase is the picture hinting at? First correct answer wins.' },
     memory:     { name: 'Memory Match', icon: '🃏', rules: 'Flip cards to find all 10 matching faces. First to clear the board wins.' },
-    feud:       { name: 'Feud',         icon: '📋', rules: 'Everyone answers the prompt. You get a point for every audience member who matches you.' },
+    feud:       { name: 'Family Feud',         icon: '📋', rules: 'Everyone answers the prompt. You get a point for every audience member who matches you.' },
     reaction:   { name: 'Reaction',     icon: '⚡', rules: 'Watch your phone. Tap the instant it turns green. Tap early and you lose.' },
     rps:        { name: 'Rock Paper Scissors', icon: '✊', rules: 'Three ties in a row. Settle it the old-fashioned way.' },
   };
   // Order of the die faces (front, right, back, left, top, bottom).
   const DIE_ORDER = ['trivia', 'unscramble', 'rebus', 'memory', 'feud', 'reaction'];
-  const FACE_ROT = [[0, 0], [0, -90], [0, -180], [0, 90], [-90, 0], [90, 0]];
 
   // Round yellow faces only — similar looking on purpose.
   const FACES = ['😀','😃','😄','😁','😆','😅','😂','🙂','🙃','😉','😊','😇','😍','😋','😛','😜','😝','😐',
@@ -69,20 +68,27 @@ window.WE = (() => {
     return up.split('').reverse().join('');
   };
 
-  // ── the die ──
-  function dieEl() {
-    const faces = DIE_ORDER.map((k, i) =>
-      `<div class="face f${i}"><span class="fn">${esc(GAMES[k].name)}</span></div>`).join('');
-    // three planes through the centre fill the gaps left by the rounded corners, so the cube reads as one solid piece
-    const core = '<div class="core c0"></div><div class="core c1"></div><div class="core c2"></div>';
-    return html(`<div class="die-wrap"><div class="die">${core}${faces}</div></div>`);
+  // ── the wheel: one sector per game plus "Player's choice" ──
+  const WHEEL = [...DIE_ORDER, 'choice'];
+  const WHEEL_LABELS = { trivia: ['Trivia'], unscramble: ['Unscramble'], rebus: ['Rebus'], memory: ['Memory', 'Match'],
+    feud: ['Family', 'Feud'], reaction: ['Reaction'], choice: ["Player's", 'Choice'] };
+  const SECTOR = 360 / WHEEL.length;
+  function wheelEl() {
+    const pt = (deg, r) => { const a = deg * Math.PI / 180; return `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`; };
+    const parts = WHEEL.map((k, i) => {
+      const a0 = (i - .5) * SECTOR, a1 = (i + .5) * SECTOR;
+      const lines = WHEEL_LABELS[k];
+      const text = lines.map((l, j) => `<tspan x="0" dy="${j === 0 ? (lines.length - 1) * -5.5 : 11}">${esc(l)}</tspan>`).join('');
+      return `<path class="ws ws${i}" d="M0 0 L${pt(a0, 98)} A98 98 0 0 1 ${pt(a1, 98)} Z"/>
+        <text class="wt wt${i}" transform="rotate(${i * SECTOR}) translate(0 -60) rotate(-90)" text-anchor="middle" dominant-baseline="central">${text}</text>`;
+    }).join('');
+    return html(`<div class="wheel-wrap"><div class="wheel-pointer"></div>
+      <svg class="wheel" viewBox="-100 -100 200 200"><circle r="99.5" class="wrim"/>${parts}<circle r="13" class="whub"/></svg></div>`);
   }
-  function dieSet(el, rollId, face) {
-    const cube = el.querySelector('.die');
-    if (face == null) { cube.style.transform = 'rotateX(-24deg) rotateY(36deg)'; return; }
-    const [fx, fy] = FACE_ROT[face];
-    const spin = 720 * (rollId || 1);
-    cube.style.transform = `rotateX(${spin + fx}deg) rotateY(${spin + fy}deg)`;
+  function wheelSet(el, rollId, face, jitter) {
+    const w = el.querySelector('.wheel');
+    if (face == null) { w.style.transform = 'rotate(0deg)'; return; }
+    w.style.transform = `rotate(${1800 * (rollId || 1) + (360 - face * SECTOR) % 360 + (jitter || 0)}deg)`;
   }
 
   // ── no double-tap zoom / pinch / stray text selection ──
@@ -96,5 +102,5 @@ window.WE = (() => {
   }
 
   return { PEER_PREFIX, PEER_OPTS, GAMES, DIE_ORDER, FACES, LOCK, esc, html, shuffle, uid, roomCode, pips,
-    norm, squash, feudMatch, scramble, dieEl, dieSet, lockdown };
+    norm, squash, feudMatch, scramble, WHEEL, SECTOR, wheelEl, wheelSet, lockdown };
 })();

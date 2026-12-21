@@ -149,6 +149,7 @@ function handle(conn, m) {
     case 'back':   if (pid === S.active) backToChoose(); break;
     case 'victim': if (pid === S.active) pickVictim(String(m.id)); break;
     case 'roll':   if (S.steal && pid === S.steal.stealer) rollDie(); break;
+    case 'pick':   if (S.steal && pid === S.steal.stealer) pickGame(String(m.g)); break;
     case 'g':      if (S.phase === 'game' && S.game && HG[S.game.type]) HG[S.game.type].msg(S.game, pid, m); break;
   }
 }
@@ -189,7 +190,8 @@ function viewFor(pid) {
     v.steal = { a: nm(st.stealer), b: nm(st.victim), gift: (G(st.gift) || {}).name || '',
       role: pid === st.stealer ? 'a' : pid === st.victim ? 'b' : null };
   }
-  if (S.phase === 'die' && S.die) v.die = { rollId: S.die.rollId, face: S.die.face, rolling: S.die.rolling };
+  if (S.phase === 'die' && S.die) v.die = { rollId: S.die.rollId, face: S.die.face, rolling: S.die.rolling, jitter: S.die.jitter,
+    choosing: !!S.die.choosing, picked: S.die.picked || null, allowed: allowedGames() };
   if (S.game && ['intro', 'countdown', 'game'].includes(S.phase)) {
     const gm = S.game;
     let role = pid === gm.a ? 'a' : pid === gm.b ? 'b' : null;
@@ -270,19 +272,32 @@ function audience() {
   return S.players.filter(p => online(p.id) && p.id !== st.stealer && p.id !== st.victim).map(p => p.id);
 }
 function allowedGames() { return DIE_ORDER.filter(k => k !== 'feud' || audience().length > 0); }
+// The wheel (state still lives in S.die): spin, land on a game or on "Player's choice".
 function rollDie() {
   if (S.phase !== 'die' || !S.die || S.die.rolling || S.die.face != null) return;
-  const opts = allowedGames();
+  const opts = [...allowedGames(), 'choice'];
   landDie(opts[Math.floor(Math.random() * opts.length)]);
 }
 function landDie(type) {
   if (S.phase !== 'die' || S.die.rolling) return;
   clearTimers();
-  S.die.face = DIE_ORDER.indexOf(type);
+  S.die.face = WE.WHEEL.indexOf(type);
+  S.die.jitter = (Math.random() - .5) * WE.SECTOR * .7;
   S.die.rollId = (S.die.rollId || 0) + 1;
   S.die.rolling = true;
+  S.die.choosing = false;
   commit();
-  later(2900, () => { S.die.rolling = false; commit(); later(1700, () => startIntro(type)); });
+  later(4400, () => {
+    S.die.rolling = false;
+    if (type === 'choice') { S.die.choosing = true; commit(); }
+    else { commit(); later(1500, () => startIntro(type)); }
+  });
+}
+function pickGame(type) {
+  if (S.phase !== 'die' || !S.die || !S.die.choosing || !allowedGames().includes(type)) return;
+  S.die.choosing = false; S.die.picked = type;
+  commit();
+  later(1200, () => startIntro(type));
 }
 function startIntro(type) {
   clearTimers();
@@ -385,7 +400,13 @@ function resume() {
     case 'shuffle': later(1200, nextReveal); break;
     case 'reveal': { const p = P(S.revealPid); if (p) p.revealed = true; S.phase = 'choose'; break; }
     case 'opened': later(2500, nextReveal); break;
-    case 'die': if (S.die) { S.die.rolling = false; if (S.die.face != null) startIntro(DIE_ORDER[S.die.face]); } break;
+    case 'die': if (S.die) {
+      S.die.rolling = false;
+      const k = S.die.face != null ? WE.WHEEL[S.die.face] : null;
+      if (S.die.picked) startIntro(S.die.picked);
+      else if (k === 'choice') S.die.choosing = true;
+      else if (k) startIntro(k);
+    } break;
     case 'countdown': S.phase = 'intro'; break;
     case 'game': {
       const g = S.game;
@@ -937,7 +958,7 @@ function buildLobby(root) {
       <div class="scan muted">Scan to join</div>
     </div>
     <div class="lobby-right"><div class="player-chips"></div></div>
-    ${S.test ? `<div class="start-btn test-pick"><button class="primary" data-t="">Roll</button>${DIE_ORDER.map(k => `<button class="ghost" data-t="${k}">${esc(GAMES[k].name)}</button>`).join('')}</div>`
+    ${S.test ? `<div class="start-btn test-pick"><button class="primary" data-t="">Spin</button>${DIE_ORDER.map(k => `<button class="ghost" data-t="${k}">${esc(GAMES[k].name)}</button>`).join('')}<button class="ghost" data-t="choice">Player’s choice</button></div>`
       : '<button class="primary xl start-btn">Everyone’s in</button>'}</div>`));
   $('.start-btn', root).addEventListener('click', e => {
     if (!S.test) return startGame();
@@ -1067,16 +1088,19 @@ function buildDie(root) {
     <h2 class="center die-title"></h2>
     <div class="die-holder"></div>
   </div>`));
-  const die = WE.dieEl();
-  $('.die-holder', root).append(die);
-  WE.dieSet(die, 0, null);
+  const wheel = WE.wheelEl();
+  $('.die-holder', root).append(wheel);
+  WE.wheelSet(wheel, 0, null);
   let last = -1;
   return () => {
     const d = S.die;
-    if (d.rollId !== last) { last = d.rollId; requestAnimationFrame(() => WE.dieSet(die, d.rollId, d.face)); }
+    if (d.rollId !== last) { last = d.rollId; requestAnimationFrame(() => WE.wheelSet(wheel, d.rollId, d.face, d.jitter)); }
     const landed = d.face != null && !d.rolling;
-    const k = DIE_ORDER[d.face];
-    $('.die-title', root).innerHTML = d.rolling ? 'Rolling…' : landed ? `${esc(GAMES[k].name)}!` : '';
+    const k = WE.WHEEL[d.face];
+    $('.die-title', root).innerHTML = d.rolling ? 'Spinning…'
+      : d.picked ? `${esc(GAMES[d.picked].name)}!`
+      : d.choosing ? `Player’s choice — ${esc(nm(st.stealer))} is picking`
+      : landed ? `${esc(GAMES[k].name)}!` : '';
   };
 }
 
@@ -1230,5 +1254,5 @@ function boot() {
 boot();
 
 // handy for debugging from the console
-window.__we = { get state() { return S; }, commit, nextReveal };
+window.__we = { get state() { return S; }, commit, nextReveal, landDie };
 })();

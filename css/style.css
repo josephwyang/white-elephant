@@ -198,27 +198,21 @@ body.host { height: 100vh; overflow: hidden; }
 .gift-tile.locked { background: var(--red-bg); border-color: var(--red-line); }
 .gift-tile.locked .gt-meta { color: #f1b7b9; }
 
-/* die */
-.die-wrap { --s: clamp(170px, 16vw, 240px); width: var(--s); height: var(--s); perspective: 1000px; margin: calc(var(--s) * .38) auto; }
-.die-wrap.die-sm { --s: 190px; }
-.die { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 2.8s cubic-bezier(.12, .7, .18, 1); }
-.die .face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8%; text-align: center; border-radius: 13%; background: radial-gradient(circle at 50% 45%, #f1f1f3, #dcdce0 78%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.die .core { position: absolute; inset: 1%; background: #cfcfd4; border-radius: 13%; }
-.die .c1 { transform: rotateY(90deg); }
-.die .c2 { transform: rotateX(90deg); }
-.die .fn { font-size: calc(var(--s) * .12); font-weight: 800; letter-spacing: -.02em; line-height: 1.05; text-transform: uppercase; }
-.die .f0 .fn { color: #c58b00; }
-.die .f1 .fn { color: #2f6fed; }
-.die .f2 .fn { color: #179a57; }
-.die .f3 .fn { color: #d9267a; }
-.die .f4 .fn { color: #7c3aed; }
-.die .f5 .fn { color: #e0560c; }
-.die .f0 { transform: translateZ(calc(var(--s) / 2)); }
-.die .f1 { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
-.die .f2 { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
-.die .f3 { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
-.die .f4 { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); }
-.die .f5 { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+/* wheel */
+.wheel-wrap { --s: clamp(300px, 34vh, 420px); position: relative; width: var(--s); height: var(--s); margin: 18px auto; }
+.wheel-wrap.wheel-sm { --s: min(78vw, 330px); }
+.wheel { width: 100%; height: 100%; display: block; transition: transform 4.2s cubic-bezier(.1, .7, .12, 1); filter: drop-shadow(0 20px 40px rgba(0,0,0,.45)); }
+.wheel .wrim { fill: #2a2d35; }
+.wheel .ws { stroke: #2a2d35; stroke-width: 1; }
+.wheel .ws0, .wheel .ws2, .wheel .ws4 { fill: #ececef; }
+.wheel .ws1, .wheel .ws3, .wheel .ws5 { fill: #dcdce1; }
+.wheel .ws6 { fill: #1b1e25; }
+.wheel .wt { font: 800 10px var(--font); letter-spacing: -.02em; text-transform: uppercase; }
+.wheel .wt0 { fill: #c58b00; } .wheel .wt1 { fill: #2f6fed; } .wheel .wt2 { fill: #179a57; }
+.wheel .wt3 { fill: #d9267a; } .wheel .wt4 { fill: #7c3aed; } .wheel .wt5 { fill: #e0560c; } .wheel .wt6 { fill: var(--accent); }
+.wheel .whub { fill: #2a2d35; stroke: #ececef; stroke-width: 2; }
+.wheel-pointer { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); width: 0; height: 0; z-index: 2;
+  border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--text); filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
 .die-title { min-height: 1.2em; }
 .chip-btn { border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
 .chip-btn:hover:not(:disabled) { background: var(--panel-2); }
@@ -433,6 +427,12 @@ body.player #app { display: block; height: auto; min-height: 100dvh; }
 .die-zone.ready { cursor: pointer; }
 .die-zone.ready .die-holder { animation: breathe 1.6s ease-in-out infinite; }
 .die-zone.ready .p-die-cap { color: var(--muted); font-size: 18px; font-weight: 600; }
+.p-pick-game { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.pg-btn { background: var(--panel); border: 1px solid var(--line-2); border-radius: 16px; padding: 20px 8px; font-size: 17px; font-weight: 700; }
+.pg-btn.picked { border-color: var(--accent); background: var(--accent-soft); opacity: 1; }
+.pg-trivia { color: #f0c56a; } .pg-unscramble { color: #6ea8fe; } .pg-rebus { color: #3dd68c; }
+.pg-memory { color: #f472b6; } .pg-feud { color: #a78bfa; } .pg-reaction { color: #fb923c; }
+.p-screen.choosing .wheel-wrap { --s: min(48vw, 200px); }
 .ready-icon { font-size: 72px; animation: pop .6s var(--ease); }
 .p-count { font-size: 64px; font-weight: 800; color: var(--accent); min-height: 80px; letter-spacing: -.04em; }
 .p-count.pop { animation: pop .45s var(--ease); }

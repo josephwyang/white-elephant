@@ -225,26 +225,39 @@ function sDie(r, v) {
   const st = v.steal;
   r.append(html(`<div class="p-screen center">
     <div class="p-eyebrow">${st.role === 'a' ? `Stealing ${esc(st.gift)} from ${esc(st.b)}` : `${esc(st.a)} wants your ${esc(st.gift)}!`}</div>
-    <div class="p-mid die-zone"><div class="die-holder"></div><div class="p-die-cap"></div></div></div>`));
-  const die = WE.dieEl(); die.classList.add('die-sm');
-  $('.die-holder', r).append(die);
-  WE.dieSet(die, 0, null);
-  let last = -1, sent = false;
-  const zone = $('.die-zone', r);
+    <div class="p-mid die-zone"><div class="die-holder"></div><div class="p-die-cap"></div></div>
+    <div class="p-pick-game hidden">${WE.WHEEL.filter(k => k !== 'choice').map(k => `<button class="pg-btn pg-${k}" data-g="${k}">${esc(GAMES[k].name)}</button>`).join('')}</div></div>`));
+  const wheel = WE.wheelEl(); wheel.classList.add('wheel-sm');
+  $('.die-holder', r).append(wheel);
+  WE.wheelSet(wheel, 0, null);
+  let last = -1, sent = false, picked = false;
+  const zone = $('.die-zone', r), pickEl = $('.p-pick-game', r);
   zone.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (st.role !== 'a' || sent || !zone.classList.contains('ready')) return;
     sent = true; zone.classList.remove('ready'); buzz(30);
     send({ t: 'roll' });
   });
+  pickEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-g]'); if (!b || b.disabled || picked) return;
+    picked = true; b.classList.add('picked'); $$('.pg-btn', r).forEach(x => x.disabled = true);
+    send({ t: 'pick', g: b.dataset.g });
+  });
   if (st.role === 'b') buzz([200]);
   return v => {
     const d = v.die || {};
-    if (d.rollId !== last) { last = d.rollId; requestAnimationFrame(() => WE.dieSet(die, d.rollId, d.face)); }
-    const landed = d.face != null && !d.rolling, k = WE.DIE_ORDER[d.face];
+    if (d.rollId !== last) { last = d.rollId; requestAnimationFrame(() => WE.wheelSet(wheel, d.rollId, d.face, d.jitter)); }
+    const landed = d.face != null && !d.rolling, k = WE.WHEEL[d.face];
     const canRoll = v.steal.role === 'a' && !sent && !d.rolling && d.face == null;
+    const choosing = v.steal.role === 'a' && d.choosing;
     zone.classList.toggle('ready', canRoll);
-    $('.p-die-cap', r).innerHTML = d.rolling ? 'Rolling…' : landed ? `${esc(GAMES[k].name)}!` : canRoll ? 'Tap to roll' : '';
+    r.querySelector('.p-screen').classList.toggle('choosing', choosing);
+    pickEl.classList.toggle('hidden', !choosing);
+    if (choosing && !picked) $$('.pg-btn', r).forEach(b => { b.disabled = !(d.allowed || []).includes(b.dataset.g); });
+    $('.p-die-cap', r).innerHTML = d.rolling ? 'Spinning…'
+      : d.picked ? `${esc(GAMES[d.picked].name)}!`
+      : d.choosing ? (v.steal.role === 'a' ? 'Your choice' : `${esc(v.steal.a)} is choosing`)
+      : landed ? `${esc(GAMES[k].name)}!` : canRoll ? 'Tap to spin' : '';
   };
 }
 
@@ -375,7 +388,7 @@ PG.memory = (r, v) => {
 
 PG.feud = (r, v) => {
   const g = v.game;
-  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">📋 Feud</div>
+  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">📋 Family Feud</div>
     <h2 class="p-q">${esc(g.prompt)}</h2>
     <div class="p-timer"><div class="pt-bar"><i></i></div><span class="pt-num">30</span></div>
     <form class="p-form"><input name="a" placeholder="Your answer" maxlength="60" autocomplete="off" autocorrect="on" enterkeyhint="done"><button class="primary xl">Lock it in</button></form>

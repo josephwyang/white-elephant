@@ -425,7 +425,6 @@ body.player #app { display: block; height: auto; min-height: 100dvh; }
 .p-die-cap { font-size: 24px; font-weight: 700; min-height: 1.3em; }
 .die-zone { width: 100%; touch-action: none; }
 .die-zone.ready { cursor: pointer; }
-.die-zone.ready .die-holder { animation: breathe 1.6s ease-in-out infinite; }
 .die-zone.ready .p-die-cap { color: var(--muted); font-size: 18px; font-weight: 600; }
 .p-pick-game { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .pg-btn { background: var(--panel); border: 1px solid var(--line-2); border-radius: 16px; padding: 20px 8px; font-size: 17px; font-weight: 700; }

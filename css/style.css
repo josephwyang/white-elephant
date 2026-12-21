@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797893915); mask-image: url(../assets/icons/gift-open.svg?v=1797893915); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797894004); mask-image: url(../assets/icons/gift-open.svg?v=1797894004); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -227,7 +227,7 @@ body.host { height: 100vh; overflow: hidden; }
 .wheel .ws { stroke: #2a2d35; stroke-width: 1; }
 .wheel .ws0, .wheel .ws2, .wheel .ws4 { fill: #ececef; }
 .wheel .ws1, .wheel .ws3, .wheel .ws5 { fill: #dcdce1; }
-.wheel .ws6 { fill: url(#we-gold); }
+.wheel .ws6 { fill: #f5c400; }
 .wheel .wt { font: 800 11px var(--font); letter-spacing: -.01em; }
 /* trivia green · unscramble purple · rebus orange · memory yellow · feud blue · reaction red */
 .wheel .wt0 { fill: #179a57; } .wheel .wt1 { fill: #7c3aed; } .wheel .wt2 { fill: #ea6a0a; }

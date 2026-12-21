@@ -122,7 +122,7 @@ window.WE = (() => {
         <text class="wt wt${i}" transform="rotate(${i * SECTOR}) translate(0 -60) rotate(-90)" text-anchor="middle">${text}</text>`;
     }).join('');
     return html(`<div class="wheel-wrap"><div class="wheel-pointer"></div>
-      <svg class="wheel" viewBox="-100 -100 200 200"><defs><linearGradient id="we-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".3" stop-color="#d4a12a"/><stop offset=".5" stop-color="#ffe08a"/><stop offset=".72" stop-color="#b8841a"/><stop offset="1" stop-color="#f3cf6b"/></linearGradient></defs><circle r="99.5" class="wrim"/>${parts}<circle r="13" class="whub"/></svg></div>`);
+      <svg class="wheel" viewBox="-100 -100 200 200"><circle r="99.5" class="wrim"/>${parts}<circle r="13" class="whub"/></svg></div>`);
   }
   function wheelSet(el, rollId, face, jitter) {
     const w = el.querySelector('.wheel');

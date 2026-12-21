@@ -180,7 +180,7 @@ function viewFor(pid) {
   const g = giftOf(p);
   const isActive = S.active === pid && ['choose', 'record', 'pick', 'opened'].includes(S.phase);
   const v = { phase: S.phase, now: Date.now(), status: statusLine(), me: { name: p.name, gift: g ? giftPub(g) : null },
-    isActive, notice: isActive ? S.notice : '' };
+    isActive, notice: isActive ? S.notice : '', canBack: S.phase === 'record' && !S.mustOpen };
   if (isActive && S.phase === 'choose') v.canSteal = anyStealable();
   if (isActive && S.phase === 'pick') v.options = stealTargets().map(q => {
     const gg = G(q.giftId);
@@ -244,7 +244,7 @@ function chooseSteal() {
   checkpoint(); S.phase = 'pick'; commit();
 }
 function backToChoose() {
-  if (!['pick', 'record'].includes(S.phase)) return;
+  if (!['pick', 'record'].includes(S.phase) || (S.phase === 'record' && S.mustOpen)) return;
   S.phase = 'choose'; commit();
 }
 function saveGift(name, fromId) {
@@ -252,6 +252,7 @@ function saveGift(name, fromId) {
   name = String(name || '').trim();
   if (!name) return;
   checkpoint();
+  S.mustOpen = false;
   const g = { id: WE.uid(8), name: name.slice(0, 60), fromId: fromId || null, from: fromId ? nm(fromId) : '', steals: 0 };
   S.gifts.push(g);
   const p = P(S.active); if (p) p.giftId = g.id;
@@ -399,7 +400,7 @@ function continueResult() {
   } else {
     S.active = stealer;
     S.notice = `${nm(victim)} kept ${g ? g.name : 'the gift'}`;
-    S.phase = 'record';
+    S.phase = 'record'; S.mustOpen = true;
   }
   Object.assign(S, { steal: null, game: null, result: null, die: null });
   commit();
@@ -665,7 +666,7 @@ HG.feud = {
     if (!g || g.type !== 'feud' || g.stage !== 'tally') return;
     clearTimers();
     g.ties = (g.ties || 0) + 1;
-    if (g.ties >= 3) { g.type = 'rps'; toast('three ties — ROCK PAPER SCISSORS!'); }
+    if (g.ties >= 3) { g.type = 'rps'; toast('three ties — rock paper scissors!'); }
     newRound();
   },
   build(root) {
@@ -734,7 +735,7 @@ HG.feud = {
           if (sc.a !== sc.b) {
             th = `<div class="tally-line">${esc(nm(g.a))} <b>${sc.a}</b> — <b>${sc.b}</b> ${esc(nm(g.b))}</div>`;
           } else {
-            th = `<div class="tally-line">tied ${sc.a}–${sc.b}</div><div class="muted">${(g.ties || 0) + 1 >= 3 ? 'third tie — ROCK PAPER SCISSORS next' : 'another round coming up…'}</div>`;
+            th = `<div class="tally-line">tied ${sc.a}–${sc.b}</div><div class="muted">${(g.ties || 0) + 1 >= 3 ? 'third tie — rock paper scissors next' : 'another round coming up…'}</div>`;
           }
         }
         if (t._h !== th) { t.innerHTML = th; t._h = th; }
@@ -1062,6 +1063,7 @@ function buildRecord(root) {
   setTimeout(() => f.gift.focus(), 60);
   f.addEventListener('submit', e => { e.preventDefault(); const from = f.from.value; saveGift(f.gift.value, from); });
   $('.back', root).addEventListener('click', backToChoose);
+  $('.back', root).classList.toggle('hidden', !!S.mustOpen);
 }
 
 function buildOpened(root) {

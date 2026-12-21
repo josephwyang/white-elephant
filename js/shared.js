@@ -6,13 +6,13 @@ window.WE = (() => {
   const PEER_OPTS = { debug: 1 };
 
   const GAMES = {
-    trivia:     { name: 'TRIVIA',       rules: 'Answer on your phone. First correct answer wins — one guess each.' },
-    unscramble: { name: 'UNSCRAMBLE',   rules: 'Unscramble the word and type it in. First correct answer wins.' },
-    rebus:      { name: 'REBUS',        rules: 'What word or phrase is the picture hinting at? First correct answer wins.' },
-    memory:     { name: 'MEMORY MATCH', rules: 'Flip cards to find all 10 matching faces. First to clear the board wins.' },
-    feud:       { name: 'FAMILY FEUD',         rules: 'Everyone answers the prompt. You get a point for every audience member who matches you.' },
-    reaction:   { name: 'REACTION',     rules: 'Watch your phone. Tap the instant it turns green. Tap early and you lose.' },
-    rps:        { name: 'ROCK PAPER SCISSORS', rules: 'Three ties in a row. Settle it the old-fashioned way.' },
+    trivia:     { name: 'trivia',       rules: 'Answer on your phone. First correct answer wins — one guess each.' },
+    unscramble: { name: 'unscramble',   rules: 'Unscramble the word and type it in. First correct answer wins.' },
+    rebus:      { name: 'rebus',        rules: 'What word or phrase is the picture hinting at? First correct answer wins.' },
+    memory:     { name: 'memory match', rules: 'Flip cards to find all 10 matching faces. First to clear the board wins.' },
+    feud:       { name: 'family feud',         rules: 'Everyone answers the prompt. You get a point for every audience member who matches you.' },
+    reaction:   { name: 'reaction',     rules: 'Watch your phone. Tap the instant it turns green. Tap early and you lose.' },
+    rps:        { name: 'rock paper scissors', rules: 'Three ties in a row. Settle it the old-fashioned way.' },
   };
   // Order of the die faces (front, right, back, left, top, bottom).
   const DIE_ORDER = ['trivia', 'unscramble', 'rebus', 'memory', 'feud', 'reaction'];
@@ -70,8 +70,8 @@ window.WE = (() => {
 
   // ── the wheel: one sector per game plus "Player's choice" ──
   const WHEEL = [...DIE_ORDER, 'choice'];
-  const WHEEL_LABELS = { trivia: ['Trivia'], unscramble: ['Unscramble'], rebus: ['Rebus'], memory: ['Memory', 'Match'],
-    feud: ['Family', 'Feud'], reaction: ['Reaction'], choice: ["Player's", 'Choice'] };
+  const WHEEL_LABELS = { trivia: ['trivia'], unscramble: ['unscramble'], rebus: ['rebus'], memory: ['memory', 'match'],
+    feud: ['family', 'feud'], reaction: ['reaction'], choice: ["player's", 'choice'] };
   const SECTOR = 360 / WHEEL.length;
   function wheelEl() {
     const pt = (deg, r) => { const a = deg * Math.PI / 180; return `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`; };

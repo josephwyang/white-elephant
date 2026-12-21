@@ -199,8 +199,9 @@ function sChoose(r, v) {
 
 function sOpening(r) {
   r.append(html(`<div class="p-screen center"><div class="p-mid">
-    <h1 class="p-title">pick a gift</h1><p class="p-notice"></p></div></div>`));
-  return v => { $('.p-notice', r).textContent = v.notice || ''; };
+    <h1 class="p-title">pick a gift</h1><p class="p-notice"></p></div><button class="ghost back">back</button></div>`));
+  $('.back', r).addEventListener('click', () => send({ t: 'back' }));
+  return v => { $('.p-notice', r).textContent = v.notice || ''; $('.back', r).classList.toggle('hidden', !v.canBack); };
 }
 
 function sPick(r) {
@@ -314,7 +315,7 @@ const PG = {};
 
 PG.trivia = (r, v) => {
   const g = v.game;
-  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">TRIVIA</div><h2 class="p-q">${esc(g.q)}</h2>
+  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">trivia</div><h2 class="p-q">${esc(g.q)}</h2>
     ${g.choices ? `<div class="p-choices">${g.choices.map((c, i) => `<button class="p-choice" data-i="${i}"><b>${'ABCDEF'[i]}</b><span>${esc(c)}</span></button>`).join('')}</div>`
       : `<form class="p-form"><input name="a" placeholder="your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="primary xl">submit</button></form>`}
     <div class="p-feedback"></div></div>`));
@@ -370,7 +371,7 @@ PG.rebus = racePG('rebus');
 
 PG.memory = (r, v) => {
   const deck = v.game.deck || [];
-  r.append(html(`<div class="p-screen p-game mem"><div class="p-head"><span class="p-eyebrow">MEMORY MATCH</span><span class="mem-count">0 / 10</span></div>
+  r.append(html(`<div class="p-screen p-game mem"><div class="p-head"><span class="p-eyebrow">memory match</span><span class="mem-count">0 / 10</span></div>
     <div class="mgrid phone">${deck.map((e, i) => `<button class="mcell" data-i="${i}"><span class="em">${e}</span></button>`).join('')}</div></div>`));
   let rev = [], mat = [], moves = 0, busy = false, done = false;
   const grid = $('.mgrid', r), cells = $$('.mcell', r);
@@ -402,7 +403,7 @@ PG.memory = (r, v) => {
 
 PG.feud = (r, v) => {
   const g = v.game;
-  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">FAMILY FEUD</div>
+  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">family feud</div>
     <h2 class="p-q">${esc(g.prompt)}</h2>
     <div class="p-timer"><div class="pt-bar"><i></i></div><span class="pt-num">30</span></div>
     <form class="p-form"><input name="a" placeholder="your answer" maxlength="60" autocomplete="off" autocorrect="on" enterkeyhint="done"><button class="primary xl">lock it in</button></form>
@@ -480,7 +481,7 @@ PG.reaction = (r, v) => {
 
 const RPS = [['r', '✊', 'rock'], ['p', '✋', 'paper'], ['s', '✌️', 'scissors']];
 PG.rps = r => {
-  r.append(html(`<div class="p-screen p-game center"><div class="p-eyebrow">ROCK · PAPER · SCISSORS</div>
+  r.append(html(`<div class="p-screen p-game center"><div class="p-eyebrow">rock · paper · scissors</div>
     <div class="rps-row">${RPS.map(([k, e, n]) => `<button class="rps-btn" data-k="${k}"><span class="re">${e}</span><span>${n}</span></button>`).join('')}</div>
     <div class="p-feedback"></div></div>`));
   let sent = false;

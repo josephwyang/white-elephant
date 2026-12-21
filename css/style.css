@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797886110); mask-image: url(../assets/icons/gift-open.svg?v=1797886110); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797886637); mask-image: url(../assets/icons/gift-open.svg?v=1797886637); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -208,7 +208,7 @@ body.host { height: 100vh; overflow: hidden; }
 .wheel .ws0, .wheel .ws2, .wheel .ws4 { fill: #ececef; }
 .wheel .ws1, .wheel .ws3, .wheel .ws5 { fill: #dcdce1; }
 .wheel .ws6 { fill: #1b1e25; }
-.wheel .wt { font: 800 10px var(--font); letter-spacing: -.02em; text-transform: uppercase; }
+.wheel .wt { font: 800 11px var(--font); letter-spacing: -.01em; }
 .wheel .wt0 { fill: #c58b00; } .wheel .wt1 { fill: #2f6fed; } .wheel .wt2 { fill: #179a57; }
 .wheel .wt3 { fill: #d9267a; } .wheel .wt4 { fill: #7c3aed; } .wheel .wt5 { fill: #e0560c; } .wheel .wt6 { fill: var(--accent); }
 .wheel .whub { fill: #2a2d35; stroke: #ececef; stroke-width: 2; }
@@ -384,7 +384,7 @@ body.player #app { display: block; height: auto; min-height: 100dvh; }
 .p-screen.center { align-items: center; text-align: center; }
 .p-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
 .p-screen.center .p-mid { align-items: center; }
-.p-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.p-eyebrow { font-size: 14px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
 .p-title { font-size: 38px; font-weight: 800; letter-spacing: -.04em; line-height: 1.02; }
 .p-h2 { font-size: 26px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
 .p-sub { color: var(--muted); font-size: 17px; line-height: 1.45; }

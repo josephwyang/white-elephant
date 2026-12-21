@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797895952); mask-image: url(../assets/icons/gift-open.svg?v=1797895952); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797896058); mask-image: url(../assets/icons/gift-open.svg?v=1797896058); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -98,7 +98,7 @@ body.host { height: 100vh; overflow: hidden; }
 .pc-gift { font-size: clamp(11px, 19cqh, 16px); color: #c9c7c1; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pc-gname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .pc-gmeta { flex: none; display: inline-flex; align-items: center; color: var(--muted); }
-.pc-gmeta .pc-lock { font-size: inherit; }
+.pc-gmeta .pc-lock { font-size: inherit; margin-left: -2px; }
 .fx-swap { position: relative; display: inline-flex; align-items: center; }
 .fx-poof, .fx-arrive { transform-origin: left center; }
 .fx-poof { animation: poof .7s var(--ease) forwards; }

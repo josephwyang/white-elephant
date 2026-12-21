@@ -913,7 +913,7 @@ function renderSide() {
       gift = `<div class="pc-gift fx-arrive">${giftRow(g.name, meta, true)}</div>`;
       lockedNow = false;
     }
-    const c = `<div class="pc-num">${i + 1}</div><div class="pc-body"><div class="pc-name">${esc(p.name)}<span class="pc-dot ${online(id) ? 'on' : ''}"></span></div>
+    const c = `<div class="pc-num">${i + 1}</div><div class="pc-body"><div class="pc-name"><span class="pc-dot ${online(id) ? 'on' : ''}"></span>${esc(p.name)}</div>
       ${gift && gift.startsWith('<div') ? gift : `<div class="pc-gift">${gift}</div>`}</div>`;
     if (front._c !== c) { front.innerHTML = c; front._c = c; }
     el.classList.toggle('revealed', !!p.revealed);

@@ -464,7 +464,7 @@ PG.reaction = (r, v) => {
   const set = (cls, big, sub) => { pad.className = 'rpad ' + cls; $('.rp-big', pad).textContent = big; if (sub != null) $('.rp-sub', pad).textContent = sub; };
   const goGreen = () => {
     if (tapped) return;
-    local = 'green'; set('green', 'TAP!', '');
+    local = 'green'; set('green', 'TAP', '');
     t0 = performance.now(); buzz(30);
   };
   pad.addEventListener('pointerdown', e => {
@@ -481,7 +481,7 @@ PG.reaction = (r, v) => {
       if (g.stage === 'set' && local === 'wait') set('ready', 'set…');
       if ((g.stage === 'red' || g.stage === 'green') && !scheduled && g.greenAt) {
         scheduled = true;
-        if (!tapped) { local = 'red'; set('red', 'wait…', ''); }
+        if (!tapped) { local = 'red'; set('red', 'wait', ''); }
         const localGreen = g.greenAt + (Date.now() - v.now);   // host clock → local clock
         greenT = setTimeout(goGreen, Math.max(0, localGreen - Date.now()));
       }

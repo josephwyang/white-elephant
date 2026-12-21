@@ -323,11 +323,11 @@ function continueResult() {
     if (s) s.giftId = gift;
     if (g) g.steals++;
     S.active = victim; S.blocked = gift; S.chain = true;
-    S.notice = `${nm(stealer)} stole ${nm(victim)}’s ${g ? g.name : 'gift'}.`;
+    S.notice = `${nm(victim)} lost ${g ? g.name : 'their gift'}`;
     S.phase = 'choose';
   } else {
     S.active = stealer;
-    S.notice = `${nm(victim)} defended the ${g ? g.name : 'gift'} — ${nm(stealer)} opens a new gift.`;
+    S.notice = `${nm(victim)} kept ${g ? g.name : 'the gift'}`;
     S.phase = 'record';
   }
   Object.assign(S, { steal: null, game: null, result: null, die: null });
@@ -352,14 +352,6 @@ function resume() {
 }
 
 // ───────────────────────── player management ─────────────────────────
-function addManual(name) {
-  name = String(name || '').trim().slice(0, 24);
-  if (!name) return;
-  const p = { id: 'm-' + WE.uid(8), name: uniqueName(name, null), revealed: false, giftId: null, manual: true };
-  S.players.push(p);
-  if (S.phase !== 'lobby') insertLate(p);
-  commit();
-}
 function removePlayer(id) {
   const p = P(id);
   if (!p) return;
@@ -376,7 +368,7 @@ function removePlayer(id) {
 function newGame() {
   if (!confirm('Start a new game? Everyone stays connected, but gifts and turn order are cleared.')) return;
   clearTimers(); history = [];
-  S = fresh(S.room, S.players.map(p => ({ id: p.id, name: p.name, revealed: false, giftId: null, manual: p.manual })));
+  S = fresh(S.room, S.players.map(p => ({ id: p.id, name: p.name, revealed: false, giftId: null })));
   commit();
 }
 
@@ -488,7 +480,6 @@ function raceGame(kind) {
       const g = S.game;
       const puzzle = kind === 'unscramble' ? tilesHtml(g.scr) : rebusHtml(g.rebus);
       root.append(html(`<div class="g-race">${gameHead()}
-        <div class="eyebrow center">${kind === 'unscramble' ? 'Unscramble this word' : 'What word or phrase is this?'}</div>
         ${puzzle}<div class="race-answer center"></div><div class="duel"></div></div>`));
       return () => {
         const g = S.game;
@@ -663,7 +654,7 @@ HG.feud = {
         });
         $('.feud-hint', root).textContent = g.stage === 'answer'
           ? `${HG.feud.parts(g).filter(id => g.ans[id] && g.ans[id].locked).length} / ${HG.feud.parts(g).length} locked in`
-          : 'Click a revealed answer to fix a match';
+          : '';
         const t = $('.feud-tally', root);
         let th = '';
         if (g.stage === 'tally' && !g.winner) {
@@ -720,7 +711,7 @@ HG.reaction = {
     else { commit(); const ok = roundOk(g, g.round); toast('Dead heat — again!'); later(2500, () => { if (ok()) newRound(); }); }
   },
   build(root) {
-    root.append(html(`<div class="g-react">${gameHead()}<div class="rpanel"><div class="rp-big"></div><div class="rp-sub">Watch your phone — tap the moment it turns green</div></div><div class="duel"></div></div>`));
+    root.append(html(`<div class="g-react">${gameHead()}<div class="rpanel"><div class="rp-big"></div></div><div class="duel"></div></div>`));
     return () => {
       const g = S.game;
       const panel = $('.rpanel', root);
@@ -757,7 +748,7 @@ HG.rps = {
   },
   build(root) {
     const g = S.game;
-    root.append(html(`<div class="g-rps">${gameHead()}<div class="eyebrow center">Three ties — sudden death</div>
+    root.append(html(`<div class="g-rps">${gameHead()}
       <div class="rps-duel">${[g.a, g.b].map(id => `<div class="rps-card" data-id="${esc(id)}"><div class="rc-name">${esc(nm(id))}</div><div class="rc-hand"></div><div class="rc-state"></div></div>`).join('<div class="duel-vs">vs</div>')}</div>
       <div class="rps-note center"></div></div>`));
     return () => {
@@ -788,10 +779,8 @@ function render() {
 function renderTop() {
   const el = $('#conn-state');
   if (!S || !el) return;
-  const n = S.players.filter(p => online(p.id)).length;
-  el.innerHTML = peerOpen
-    ? `<span class="live-dot"></span>Room <b>${esc(S.room)}</b><span class="muted">· ${n} phone${n === 1 ? '' : 's'} connected</span>`
-    : '<span class="live-dot off"></span><span class="muted">Connecting to relay…</span>';
+  el.innerHTML = peerOpen ? '' : '<span class="live-dot off"></span>Reconnecting';
+  el.classList.toggle('hidden', peerOpen);
   $('#btn-undo').disabled = !history.length;
 }
 
@@ -814,8 +803,8 @@ function renderSide() {
     const p = P(id), g = giftOf(p);
     const front = $('.pc-front', el);
     const meta = g ? (isLocked(g) ? `<span class="pc-lock">${LOCK}</span>` : `${pips(2 - g.steals)}<span class="pc-left">${2 - g.steals}</span>`) : '';
-    const c = `<div class="pc-num">${i + 1}</div><div class="pc-body"><div class="pc-name">${esc(p.name)}${p.manual ? '' : `<span class="pc-dot ${online(id) ? 'on' : ''}"></span>`}</div>
-      <div class="pc-gift">${g ? esc(g.name) : '<span class="muted">No gift yet</span>'}</div></div><div class="pc-meta">${meta}</div>`;
+    const c = `<div class="pc-num">${i + 1}</div><div class="pc-body"><div class="pc-name">${esc(p.name)}<span class="pc-dot ${online(id) ? 'on' : ''}"></span></div>
+      <div class="pc-gift">${g ? esc(g.name) : ''}</div></div><div class="pc-meta">${meta}</div>`;
     if (front._c !== c) { front.innerHTML = c; front._c = c; }
     el.classList.toggle('revealed', !!p.revealed);
     el.classList.toggle('active', id === S.active && S.phase !== 'over' && !!p.revealed);
@@ -862,11 +851,10 @@ function renderControls() {
   let h = '';
   if (S.game && ['intro', 'countdown', 'game'].includes(S.phase)) {
     const g = S.game;
-    h = `<span class="ctl-label">Host overrides</span>
-      <button class="ghost sm" data-c="award" data-id="${esc(g.a)}">Award to ${esc(nm(g.a))}</button>
+    h = `      <button class="ghost sm" data-c="award" data-id="${esc(g.a)}">Award to ${esc(nm(g.a))}</button>
       <button class="ghost sm" data-c="award" data-id="${esc(g.b)}">Award to ${esc(nm(g.b))}</button>
-      ${S.phase === 'game' ? '<button class="ghost sm" data-c="restart">Restart round</button>' : ''}
-      <button class="ghost sm" data-c="regame">Pick a different game</button>`;
+      ${S.phase === 'game' ? '<button class="ghost sm" data-c="restart">Restart</button>' : ''}
+      <button class="ghost sm" data-c="regame">Change game</button>`;
   }
   if (c._h !== h) { c.innerHTML = h; c._h = h; }
   c.classList.toggle('hidden', !h);
@@ -893,23 +881,19 @@ function buildLobby(root) {
   const url = joinUrl();
   root.append(html(`<div class="lobby">
     <div class="lobby-left">
-      <div class="eyebrow">Scan to join</div>
       <h1 class="display">White<br>Elephant</h1>
       <div class="qr-card">${qrSvg(url)}</div>
-      <div class="join-url">${esc(url.replace(/^https?:\/\//, ''))}</div>
     </div>
     <div class="lobby-right">
       <div class="lobby-head"><h2>Players</h2><span class="count"></span></div>
       <div class="player-chips"></div>
-      <form class="add-row"><input name="n" placeholder="Add someone without a phone" maxlength="24" autocomplete="off"><button class="ghost">Add</button></form>
-      <button class="primary xl start-btn">Everyone’s in — let’s go</button>
+      <button class="primary xl start-btn">Start</button>
     </div></div>`));
-  $('.add-row', root).addEventListener('submit', e => { e.preventDefault(); const i = e.target.n; addManual(i.value); i.value = ''; });
   $('.start-btn', root).addEventListener('click', startGame);
   $('.player-chips', root).addEventListener('click', e => { const x = e.target.closest('[data-rm]'); if (x) removePlayer(x.dataset.rm); });
   return () => {
-    const chips = S.players.map(p => `<div class="chip ${p.manual || online(p.id) ? 'on' : 'off'}"><span class="dot"></span>${esc(p.name)}<button class="x" data-rm="${esc(p.id)}" title="Remove">×</button></div>`).join('')
-      || '<div class="empty muted">Waiting for players to scan the code…</div>';
+    const chips = S.players.map(p => `<div class="chip ${online(p.id) ? 'on' : 'off'}"><span class="dot"></span>${esc(p.name)}<button class="x" data-rm="${esc(p.id)}" title="Remove">×</button></div>`).join('')
+      || '<div class="empty muted">Scan to join</div>';
     const el = $('.player-chips', root);
     if (el._h !== chips) { el.innerHTML = chips; el._h = chips; }
     $('.count', root).textContent = S.players.length;
@@ -954,7 +938,7 @@ function buildReveal(root) {
     <div class="eyebrow center">${first ? 'Who goes first?' : `Who’s #${idx}?`}</div>
     <div class="big-card"><div class="bc-inner">
       <div class="bc-face bc-back card-back"><span>?</span></div>
-      <div class="bc-face bc-front"><div class="bc-num">#${idx}</div><div class="bc-name">${esc(p.name)}</div><div class="bc-sub">you’re up</div></div>
+      <div class="bc-face bc-front"><div class="bc-num">#${idx}</div><div class="bc-name">${esc(p.name)}</div></div>
     </div></div></div>`));
   return () => { const q = P(S.revealPid); $('.big-card', root).classList.toggle('flipped', !!(q && q.revealed)); };
 }
@@ -963,19 +947,18 @@ function buildChoose(root) {
   const p = P(S.active);
   root.append(html(`<div class="turn">
     ${S.notice ? `<div class="notice">${esc(S.notice)}</div>` : ''}
-    <div class="eyebrow center">${S.chain ? 'Your gift was stolen — your turn' : 'Now playing'}</div>
     <h1 class="display center">${esc(p.name)}</h1>
     <div class="choice-row">
-      <button class="choice-btn open"><span class="cb-icon">🎁</span><span class="cb-t">Open a new gift</span></button>
-      <button class="choice-btn steal"><span class="cb-icon">😈</span><span class="cb-t">Steal a gift</span><span class="cb-sub"></span></button>
+      <button class="choice-btn open"><span class="cb-icon">🎁</span><span class="cb-t">Open</span></button>
+      <button class="choice-btn steal"><span class="cb-icon">😈</span><span class="cb-t">Steal</span><span class="cb-sub"></span></button>
     </div>
-    <div class="hint center">${esc(p.name)} can choose on their phone — or click here.</div></div>`));
+    </div>`));
   $('.open', root).addEventListener('click', chooseOpen);
   $('.steal', root).addEventListener('click', chooseSteal);
   return () => {
     const ok = anyStealable();
     $('.steal', root).disabled = !ok;
-    $('.cb-sub', root).textContent = ok ? '' : 'Nothing left to steal';
+    $('.cb-sub', root).textContent = '';
   };
 }
 
@@ -985,12 +968,11 @@ function buildRecord(root) {
   const opts = S.players.filter(q => !usedFrom.has(q.name)).map(q => `<option>${esc(q.name)}</option>`).join('');
   root.append(html(`<div class="record">
     ${S.notice ? `<div class="notice">${esc(S.notice)}</div>` : ''}
-    <div class="eyebrow center">${esc(p.name)} is opening a gift</div>
-    <h2 class="center">What did they get?</h2>
+    <h2 class="center">${esc(p.name)}</h2>
     <form class="panel-form">
-      <label>Gift<input name="gift" maxlength="60" autocomplete="off" placeholder="e.g. Heated blanket" required></label>
-      <label>Brought by<select name="from"><option value="">Select who brought it…</option>${opts}<option value="__other">Someone else / not sure</option></select></label>
-      <div class="row"><button type="button" class="ghost back">Back</button><span class="grow"></span><button class="primary">Save gift</button></div>
+      <label>Gift<input name="gift" maxlength="60" autocomplete="off" required></label>
+      <label>Brought by<select name="from"><option value=""></option>${opts}<option value="__other">Unknown</option></select></label>
+      <div class="row"><button type="button" class="ghost back">Back</button><span class="grow"></span><button class="primary">Save</button></div>
     </form></div>`));
   const f = $('form', root);
   setTimeout(() => f.gift.focus(), 60);
@@ -1001,17 +983,16 @@ function buildRecord(root) {
 function buildOpened(root) {
   const g = G(S.lastGift); if (!g) return;
   root.append(html(`<div class="opened"><div class="gift-burst">🎁</div>
-    <div class="eyebrow center">${esc(nm(S.active))} opened</div>
+    <div class="eyebrow center">${esc(nm(S.active))}</div>
     <h1 class="display center">${esc(g.name)}</h1>
-    <p class="sub center">${g.from ? `from ${esc(g.from)}` : 'from a mystery guest'}</p>
-    <button class="ghost next">Next player →</button></div>`));
+    <p class="sub center">${g.from ? `from ${esc(g.from)}` : ''}</p>
+    <button class="ghost next">Next</button></div>`));
   $('.next', root).addEventListener('click', () => { if (S.phase === 'opened') nextReveal(); });
 }
 
 function buildPick(root) {
   root.append(html(`<div class="pick">
-    <div class="eyebrow center">${esc(nm(S.active))} is stealing</div>
-    <h2 class="center">Steal from who?</h2>
+    <h2 class="center">${esc(nm(S.active))} steals from…</h2>
     <div class="gift-grid"></div>
     <div class="center"><button class="ghost back">Back</button></div></div>`));
   $('.gift-grid', root).addEventListener('click', e => { const b = e.target.closest('.gift-tile'); if (b && !b.disabled) pickVictim(b.dataset.id); });
@@ -1019,7 +1000,7 @@ function buildPick(root) {
   return () => {
     const h = stealTargets().map(q => {
       const g = G(q.giftId), ok = canSteal(g), lk = isLocked(g), left = 2 - g.steals;
-      const meta = lk ? `${LOCK} Locked` : g.id === S.blocked ? 'Just stolen — can’t take it back' : `${pips(left)} ${left} swap${left === 1 ? '' : 's'} left`;
+      const meta = lk ? `${LOCK} Locked` : g.id === S.blocked ? 'Just stolen' : `${pips(left)} ${left} swap${left === 1 ? '' : 's'} left`;
       return `<button class="gift-tile ${lk ? 'locked' : ''}" data-id="${esc(q.id)}" ${ok ? '' : 'disabled'}>
         <div class="gt-holder">${esc(q.name)}</div><div class="gt-gift">${esc(g.name)}</div><div class="gt-meta">${meta}</div></button>`;
     }).join('');
@@ -1035,8 +1016,8 @@ function buildDie(root) {
     <div class="eyebrow center">${esc(nm(st.stealer))} is stealing <b class="hl">${esc(gift ? gift.name : '')}</b> from ${esc(nm(st.victim))}</div>
     <h2 class="center die-title"></h2>
     <div class="die-holder"></div>
-    <div class="die-actions"><button class="primary xl roll">Roll the die</button></div>
-    <div class="die-pick"><span class="muted">or pick:</span>${DIE_ORDER.map(k => `<button class="chip-btn" data-g="${k}" ${allowed.includes(k) ? '' : 'disabled title="Needs an audience"'}>${GAMES[k].icon} ${esc(GAMES[k].name)}</button>`).join('')}</div>
+    <div class="die-actions"><button class="primary xl roll">Roll</button></div>
+    <div class="die-pick">${DIE_ORDER.map(k => `<button class="chip-btn" data-g="${k}" ${allowed.includes(k) ? '' : 'disabled title="Needs an audience"'}>${GAMES[k].icon} ${esc(GAMES[k].name)}</button>`).join('')}</div>
   </div>`));
   const die = WE.dieEl();
   $('.die-holder', root).append(die);
@@ -1049,7 +1030,7 @@ function buildDie(root) {
     if (d.rollId !== last) { last = d.rollId; requestAnimationFrame(() => WE.dieSet(die, d.rollId, d.face)); }
     const landed = d.face != null && !d.rolling;
     const k = DIE_ORDER[d.face];
-    $('.die-title', root).innerHTML = d.rolling ? 'Rolling…' : landed ? `${GAMES[k].icon} ${esc(GAMES[k].name)}!` : `${esc(nm(st.stealer))}, roll the die!`;
+    $('.die-title', root).innerHTML = d.rolling ? 'Rolling…' : landed ? `${GAMES[k].icon} ${esc(GAMES[k].name)}!` : '';
     $('.roll', root).disabled = d.rolling || d.face != null;
     $('.die-pick', root).classList.toggle('hidden', d.face != null);
   };
@@ -1084,17 +1065,14 @@ function buildResult(root) {
   const willLock = stole && g && g.steals + 1 >= 2;
   root.append(html(`<div class="result">
     <div class="trophy">${stole ? '😈' : '🛡️'}</div>
-    <div class="eyebrow center">${stole ? 'Steal successful' : 'Steal blocked'}</div>
     <h1 class="display center">${esc(stole ? `${nm(st.stealer)} takes it!` : `${nm(st.victim)} keeps it!`)}</h1>
     <p class="sub center">${esc(g ? g.name : '')}${willLock ? ` <span class="lock-note">${LOCK} now locked</span>` : stole && g ? ` · ${1 - g.steals} swap${1 - g.steals === 1 ? '' : 's'} left` : ''}</p>
-    <p class="sub center next-up">${stole ? `${esc(nm(st.victim))} goes next.` : `${esc(nm(st.stealer))} opens a new gift.`}</p>
     <button class="primary xl cont">Continue</button></div>`));
   $('.cont', root).addEventListener('click', continueResult);
 }
 
 function buildOver(root) {
   root.append(html(`<div class="over">
-    <div class="eyebrow center">That’s a wrap</div>
     <h1 class="display center">Happy holidays!</h1>
     <div class="over-grid">${S.order.map(P).filter(Boolean).map(p => { const g = giftOf(p); return `
       <div class="over-item ${g && isLocked(g) ? 'locked' : ''}"><div class="oi-name">${esc(p.name)}</div><div class="oi-gift">${g ? esc(g.name) : '—'}</div>${g && g.from ? `<div class="oi-from">from ${esc(g.from)}</div>` : ''}</div>`; }).join('')}
@@ -1155,11 +1133,8 @@ function openEdit(id) {
 
 function openQr() {
   const url = joinUrl();
-  modal(`<h3>Join the game</h3><div class="qr-card sm">${qrSvg(url)}</div><div class="join-url">${esc(url.replace(/^https?:\/\//, ''))}</div>
-    <form class="add-row"><input name="n" placeholder="Add someone without a phone" maxlength="24" autocomplete="off"><button class="ghost">Add</button></form>
-    <div class="row"><span class="grow"></span><button class="ghost close">Done</button></div>`, m => {
+  modal(`<div class="qr-card sm">${qrSvg(url)}</div><div class="row"><span class="grow"></span><button class="ghost close">Done</button></div>`, m => {
     $('.close', m).addEventListener('click', closeModal);
-    $('form', m).addEventListener('submit', e => { e.preventDefault(); addManual(e.target.n.value); toast(`Added ${e.target.n.value}`); e.target.n.value = ''; });
   });
 }
 

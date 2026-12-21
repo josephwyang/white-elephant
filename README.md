@@ -20,11 +20,12 @@ Everything is static, so it runs on GitHub Pages. Phones talk to the laptop dire
 5. When the last player has a gift, the game is over.
 
 ### Host controls
+Undo, QR and New game sit in the top-right corner and appear when you hover there.
 - **Click a player card** in the sidebar to edit their name, gift, giver, or swaps left, or to remove them.
 - **Undo** steps back one action, such as a mis-tap or wrong gift.
 - **Host overrides** (bottom bar during a mini-game): award the win to either player, restart the round, or pick a different game.
 - On the die screen you can choose a game yourself instead of rolling.
-- **Join code** shows the QR code again for late arrivals and lets you add someone without a phone.
+- **QR** shows the join code again for late arrivals.
 - The game is saved in the laptop's browser. A refresh picks up where you left off, and phones reconnect on their own.
 
 ## Mini-games

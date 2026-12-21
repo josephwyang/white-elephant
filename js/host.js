@@ -64,7 +64,9 @@ function checkpoint() { history.push(JSON.stringify(S)); if (history.length > 50
 function undo() {
   if (!history.length) return toast('nothing to undo');
   clearTimers();
+  const used = S.used;   // undo never brings back questions/puzzles already shown
   S = JSON.parse(history.pop());
+  S.used = used;
   resume();
   commit();
   toast('undone');

@@ -790,7 +790,7 @@ HG.reaction = {
       const g = S.game;
       const panel = $('.rpanel', root);
       panel.className = 'rpanel ' + g.stage;
-      $('.rp-big', root).textContent = g.stage === 'done' && g.winner ? `${nm(g.winner)} won` : ({ ready: 'ready…', set: 'set…', red: 'wait for green', green: 'GO!', done: 'dead heat!' }[g.stage] || '');
+      $('.rp-big', root).textContent = g.stage === 'done' && g.winner ? `${nm(g.winner)} won` : ({ ready: 'ready', set: 'set', red: 'wait for green', green: 'GO!', done: 'dead heat!' }[g.stage] || '');
       $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
         const r = g.res[id];
         if (r == null) return [id, g.stage === 'done' ? '—' : (g.stage === 'red' || g.stage === 'green') ? 'waiting…' : '', ''];

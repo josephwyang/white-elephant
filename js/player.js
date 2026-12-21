@@ -479,7 +479,7 @@ PG.feud = (r, v) => {
 };
 
 PG.reaction = (r, v) => {
-  r.append(html(`<div class="rpad"><div class="rp-big">ready…</div><div class="rp-sub">tap when green</div></div>`));
+  r.append(html(`<div class="rpad"><div class="rp-big">ready</div><div class="rp-sub">tap when green</div></div>`));
   const pad = $('.rpad', r);
   let local = 'wait', t0 = 0, greenT = null, scheduled = false, tapped = false;
   const set = (cls, big, sub) => { pad.className = 'rpad ' + cls; $('.rp-big', pad).textContent = big; if (sub != null) $('.rp-sub', pad).textContent = sub; };
@@ -498,8 +498,8 @@ PG.reaction = (r, v) => {
     destroy() { clearTimeout(greenT); },
     update(v) {
       const g = v.game;
-      if (g.stage === 'ready' && local === 'wait') set('ready', 'ready…', 'tap when green');
-      if (g.stage === 'set' && local === 'wait') set('ready', 'set…');
+      if (g.stage === 'ready' && local === 'wait') set('ready', 'ready', 'tap when green');
+      if (g.stage === 'set' && local === 'wait') set('ready', 'set');
       if ((g.stage === 'red' || g.stage === 'green') && !scheduled && g.greenAt) {
         scheduled = true;
         if (!tapped) { local = 'red'; set('red', 'wait', ''); }

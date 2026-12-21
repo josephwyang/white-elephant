@@ -714,28 +714,29 @@ HG.feud = {
     const ok = roundOk(g, g.round);
     later(1200, () => { if (ok()) { g.showAB = true; commit(); } });
     g.order.forEach((id, i) => later(3400 + i * 1800, () => { if (ok()) { g.revealN = i + 1; commit(); } }));
-    later(3400 + g.order.length * 1800 + 300, () => { if (ok()) { g.stage = 'tally'; commit(); later(4000, () => { if (ok()) HG.feud.settle(); }); } });
+    // once everything is revealed the host decides: accept the result or ask a new question
+    later(3400 + g.order.length * 1800 + 300, () => { if (ok()) { g.stage = 'tally'; commit(); } });
   },
   scores(g) {
     let a = 0, b = 0;
     g.order.slice(0, g.revealN).forEach(id => { const m = g.match[id] || ''; if (m.includes('a')) a++; if (m.includes('b')) b++; });
     return { a, b };
   },
-  // after the tally has sat on screen for a moment: the higher score wins, a tie replays
-  settle() {
+  // host pressed "accept": the higher score wins (only offered when someone is ahead)
+  accept() {
     const g = S.game;
     if (!g || g.type !== 'feud' || g.stage !== 'tally' || g.winner) return;
     const sc = this.scores(g);
     if (sc.a !== sc.b) finish(sc.a > sc.b ? g.a : g.b);
-    else { g.tieWait = true; commit(); }   // let the host fix matches first, then press "next question"
   },
+  // host pressed "new question": a tie counts toward the rock-paper-scissors fallback
   tie() {
     const g = S.game;
-    if (!g || g.type !== 'feud' || g.stage !== 'tally') return;
+    if (!g || g.type !== 'feud' || g.stage !== 'tally' || g.winner) return;
     clearTimers();
     checkpoint();
-    g.tieWait = false;
-    g.ties = (g.ties || 0) + 1;
+    const sc = this.scores(g);
+    if (sc.a === sc.b) g.ties = (g.ties || 0) + 1;
     if (g.ties >= 3) { g.type = 'rps'; toast('three ties — rock paper scissors!'); }
     newRound();
   },
@@ -748,13 +749,14 @@ HG.feud = {
         <div class="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="t-bg"/><circle cx="22" cy="22" r="19" class="t-fg"/></svg><span class="t-num">30</span></div></div>
       <div class="feud-duel">${big(g.a)}<div class="duel-vs">vs</div>${big(g.b)}</div>
       <div class="feud-aud-head"><span class="eyebrow">the crowd</span><span class="feud-hint muted"></span></div>
-      <div class="feud-tie hidden"><span>it's a tie — click a crowd card to fix a match, or</span><button class="primary feud-next">next question</button></div>
+      <div class="feud-tie hidden"><span class="feud-verdict"></span><button class="ghost feud-next">new question</button><button class="primary feud-accept">accept</button></div>
       <div class="feud-aud">${g.order.map(id => `<div class="fcard small" data-id="${esc(id)}">
         <div class="fc-name">${esc(nm(id))}</div><div class="fc-state"></div><div class="fc-answer"></div><div class="fc-match"></div></div>`).join('')
         || '<div class="muted">no audience connected.</div>'}</div>
 </div>`));
     const cycle = ['', 'a', 'b'];
     $('.feud-next', root).addEventListener('click', () => HG.feud.tie());
+    $('.feud-accept', root).addEventListener('click', () => HG.feud.accept());
     $('.feud-aud', root).addEventListener('click', e => {
       const card = e.target.closest('.fcard'); const g = S.game;
       if (!card || !g || g.stage === 'answer') return;
@@ -762,8 +764,7 @@ HG.feud = {
       if (g.order.indexOf(id) >= g.revealN) return;
       g.match[id] = cycle[(cycle.indexOf(g.match[id] || '') + 1) % cycle.length];
       commit();
-      // a fix during a tie that breaks it decides the game
-      if (g.tieWait && !g.winner) { const sc = HG.feud.scores(g); if (sc.a !== sc.b) { g.tieWait = false; finish(sc.a > sc.b ? g.a : g.b); } }
+
     });
     const ring = $('.t-fg', root), num = $('.t-num', root), C2 = 2 * Math.PI * 19;
     ring.style.strokeDasharray = C2;
@@ -800,7 +801,15 @@ HG.feud = {
           $('.fc-answer', el).textContent = shown ? (a && a.text.trim() ? a.text : '— no answer —') : '';
           $('.fc-match', el).textContent = shown ? (m ? m.split('').map(k => `+1 ${nm(k === 'a' ? g.a : g.b)}`).join('  ') : 'no match') : '';
         });
-        $('.feud-tie', root).classList.toggle('hidden', !(g.tieWait && !g.winner));
+        const deciding = g.stage === 'tally' && !g.winner;
+        $('.feud-tie', root).classList.toggle('hidden', !deciding);
+        if (deciding) {
+          const lead = sc.a === sc.b ? null : sc.a > sc.b ? g.a : g.b;
+          $('.feud-verdict', root).textContent = lead ? `${nm(lead)} leads ${Math.max(sc.a, sc.b)}–${Math.min(sc.a, sc.b)} · click a crowd card to fix a match`
+            : `tied ${sc.a}–${sc.b} · click a crowd card to fix a match`;
+          $('.feud-accept', root).classList.toggle('hidden', !lead);
+          $('.feud-accept', root).textContent = lead ? `${nm(lead)} wins` : 'accept';
+        }
         $('.feud-hint', root).textContent = g.stage === 'answer'
           ? `${HG.feud.parts(g).filter(id => g.ans[id] && g.ans[id].locked).length} / ${HG.feud.parts(g).length} locked in`
           : '';

@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797889176); mask-image: url(../assets/icons/gift-open.svg?v=1797889176); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797889314); mask-image: url(../assets/icons/gift-open.svg?v=1797889314); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -64,6 +64,9 @@ label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color:
 }
 .enter { animation: rise .55s var(--ease); }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+/* the lobby's corner buttons are position: fixed; a transform on the screen would drag them along while it animates */
+.lobby.enter { animation: fadein .55s var(--ease); }
+@keyframes fadein { from { opacity: 0; } }
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(5px); } 30%, 50%, 70% { transform: translateX(-9px); } 40%, 60% { transform: translateX(9px); } }
 @keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
@@ -157,6 +160,7 @@ body.host { height: 100vh; overflow: hidden; }
 .chip:hover .x { opacity: 1; }
 .chip .x:hover { background: var(--panel-2); color: var(--text); }
 .start-btn { position: fixed; right: 40px; bottom: 36px; animation: pop .4s var(--ease); }
+.start-btn.test-pick { animation: none; }
 .test-pick { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 460px; }
 
 /* shuffle */

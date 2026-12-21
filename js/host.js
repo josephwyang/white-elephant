@@ -461,7 +461,7 @@ function gameHead() {
   const g = S.game, info = GAMES[g.type], gift = G(S.steal.gift);
   return `<div class="game-head"><span class="gh-game">${esc(info.name)}</span><span class="gh-sep"></span>
     <span>${esc(nm(g.a))} <span class="muted">vs</span> ${esc(nm(g.b))}</span><span class="gh-sep"></span>
-    <span class="muted">for&nbsp;</span><b>${esc(gift ? gift.name : '')}</b></div>`;
+    <span><span class="muted">for</span> <b>${esc(gift ? gift.name : '')}</b></span></div>`;
 }
 function duelHtml(items) {
   return items.map(([id, txt, cls]) => `<div class="duel-p ${cls || ''} ${S.game.winner === id ? 'win' : ''}">

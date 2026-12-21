@@ -567,11 +567,9 @@ function raceGame(kind) {
         const g = S.game;
         $('.race-answer', root).textContent = g.winner ? (kind === 'unscramble' ? g.word.toUpperCase() : (g.rebus.answers || [])[0] || '') : '';
         $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
-          const n = g.wrong[id] || 0;
           const last = (g.last || {})[id];
-          if (g.winner === id) return [id, kind === 'rebus' && last ? `✓ “${esc(last)}”` : '✓ solved it', 'good'];
-          if (kind === 'rebus') return [id, last ? `“${esc(last)}”` : 'typing…', last ? 'bad' : ''];
-          return [id, n ? `${n} wrong guess${n === 1 ? '' : 'es'}` : 'typing…', ''];
+          if (g.winner === id) return [id, last ? `✓ “${esc(last)}”` : '✓ solved it', 'good'];
+          return [id, last ? `“${esc(last)}”` : 'typing…', last ? 'bad' : ''];
         }));
       };
     },
@@ -973,7 +971,7 @@ function renderControls() {
 
 function renderBanner() {
   const b = $('#banner');
-  const w = S.phase === 'game' && S.game && !['reaction', 'trivia', 'rebus'].includes(S.game.type) && S.game.winner;
+  const w = S.phase === 'game' && S.game && !['reaction', 'trivia', 'rebus', 'unscramble'].includes(S.game.type) && S.game.winner;
   if (w) {
     const h = `<div class="banner-in"><span>${esc(nm(w))} won</span></div>`;
     if (b._h !== h) { b.innerHTML = h; b._h = h; }

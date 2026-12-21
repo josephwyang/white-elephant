@@ -43,7 +43,7 @@ Undo, QR and Home sit in the top-right corner and appear when you hover there.
 Family Feud is skipped on the wheel (and greyed out for Player's choice) when nobody else is connected to be the audience.
 
 ## Arcade mode
-Open **`/arcade.html`** to play any mini-game with two phones. Both phones scan the QR code. Then press a game's button to jump straight into it, or **spin** to spin the wheel from a phone. The first phone to join steals a dummy gift from the second, and the two swap roles each run. A few seconds after someone wins, it goes back to the game buttons.
+Open **`/arcade.html`** to play any mini-game with two phones. Both phones scan the QR code. Then press a game's button (both phones tap **ready** to start it), or **spin** to spin the wheel from a phone. The first phone to join steals a dummy gift from the second, and the two swap roles each run. A few seconds after someone wins, it goes back to the game buttons.
 
 ## Adding your own questions
 Edit **`js/content.js`**. It holds the trivia questions, unscramble words, rebus puzzles (put images in `assets/rebus/`) and feud prompts.

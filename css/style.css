@@ -113,6 +113,9 @@ body.host { height: 100vh; overflow: hidden; }
 .ctl-label { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .14em; font-weight: 600; margin-right: 6px; }
 .notice { margin: 0 auto 22px; width: fit-content; max-width: 90%; background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(240,197,106,.25); padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 16px; text-align: center; }
 
+/* home */
+.home { display: flex; flex-direction: column; align-items: center; gap: 40px; }
+
 /* lobby */
 .lobby { display: grid; grid-template-columns: auto 1fr; gap: clamp(40px, 6vw, 100px); align-items: center; }
 .lobby-left { display: flex; flex-direction: column; gap: 20px; }

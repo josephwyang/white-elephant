@@ -3,7 +3,8 @@
 'use strict';
 const { esc, html, GAMES, DIE_ORDER, LOCK, pips } = WE;
 const C = window.CONTENT || {};
-const SAVE_KEY = 'we-host-v1';
+const SAVE_PREFIX = 'we-host:';
+const TTL = 12 * 60 * 60 * 1000;   // a saved game survives refreshes for 12 hours after its last change
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -35,8 +36,24 @@ function fresh(room, players = []) {
 }
 
 // ───────────────────────── persistence / commit ─────────────────────────
-const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} };
-const load = () => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } };
+const save = () => { try { S.savedAt = Date.now(); localStorage.setItem(SAVE_PREFIX + S.room, JSON.stringify(S)); } catch {} };
+const load = room => {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_PREFIX + room));
+    return s && s.v === 1 && s.room === room && Date.now() - (s.savedAt || 0) < TTL ? s : null;
+  } catch { return null; }
+};
+function purgeExpired() {
+  try {
+    localStorage.removeItem('we-host-v1');
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith(SAVE_PREFIX)) continue;
+      let ok = false;
+      try { ok = Date.now() - (JSON.parse(localStorage.getItem(k)).savedAt || 0) < TTL; } catch {}
+      if (!ok) localStorage.removeItem(k);
+    }
+  } catch {}
+}
 let pending = false;
 function commit() { if (pending) return; pending = true; setTimeout(flush, 0); }
 function flush() { pending = false; save(); render(); broadcast(); }
@@ -363,12 +380,6 @@ function removePlayer(id) {
   S.order = S.order.filter(q => q !== id);
   const c = conns.get(id);
   if (c) { conns.delete(id); c.pid = null; try { c.send({ t: 'removed' }); } catch {} setTimeout(() => { try { c.close(); } catch {} }, 300); }
-  commit();
-}
-function newGame() {
-  if (!confirm('Start a new game? Everyone stays connected, but gifts and turn order are cleared.')) return;
-  clearTimers(); history = [];
-  S = fresh(S.room, S.players.map(p => ({ id: p.id, name: p.name, revealed: false, giftId: null })));
   commit();
 }
 
@@ -1144,15 +1155,25 @@ function toast(msg) {
 }
 
 // ───────────────────────── boot ─────────────────────────
+function showHome() {
+  $('#corner').classList.add('hidden');
+  stage.dataset.phase = 'home';
+  stage.innerHTML = '';
+  stage.append(html(`<div class="home enter"><h1 class="display center">White Elephant</h1><button class="primary xl new-game">New game</button></div>`));
+  $('.new-game', stage).addEventListener('click', () => { location.href = '?room=' + WE.roomCode(); });
+}
+
 function boot() {
   WE.lockdown();
-  const saved = load();
-  S = (saved && saved.v === 1 && saved.room) ? saved : fresh(WE.roomCode());
+  purgeExpired();
+  const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (!room) { showHome(); return; }
+  S = load(room) || fresh(room);
   if (!S.used) S.used = {};
   resume();
   $('#btn-qr').addEventListener('click', openQr);
   $('#btn-undo').addEventListener('click', undo);
-  $('#btn-new').addEventListener('click', newGame);
+  $('#btn-home').addEventListener('click', () => { location.href = location.pathname; });
   $('#controls').addEventListener('click', e => {
     const b = e.target.closest('[data-c]'); if (!b) return;
     if (b.dataset.c === 'award') award(b.dataset.id);

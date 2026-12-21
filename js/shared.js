@@ -116,11 +116,14 @@ window.WE = (() => {
       const a0 = (i - .5) * SECTOR, a1 = (i + .5) * SECTOR;
       const lines = WHEEL_LABELS[k];
       const text = lines.map((l, j) => `<tspan x="0" dy="${j === 0 ? (lines.length - 1) * -5.5 : 11}">${esc(l)}</tspan>`).join('');
-      return `<path class="ws ws${i}" d="M0 0 L${pt(a0, 98)} A98 98 0 0 1 ${pt(a1, 98)} Z"/>
+      const d = `M0 0 L${pt(a0, 98)} A98 98 0 0 1 ${pt(a1, 98)} Z`;
+      // player's choice: brushed silver with two twinkling glitter layers
+      const glitter = k === 'choice' ? `<path class="wglit wglit-a" d="${d}" fill="url(#we-glit-a)"/><path class="wglit wglit-b" d="${d}" fill="url(#we-glit-b)"/>` : '';
+      return `<path class="ws ws${i}" d="${d}"/>${glitter}
         <text class="wt wt${i}" transform="rotate(${i * SECTOR}) translate(0 -60) rotate(-90)" text-anchor="middle" dominant-baseline="central">${text}</text>`;
     }).join('');
     return html(`<div class="wheel-wrap"><div class="wheel-pointer"></div>
-      <svg class="wheel" viewBox="-100 -100 200 200"><circle r="99.5" class="wrim"/>${parts}<circle r="13" class="whub"/></svg></div>`);
+      <svg class="wheel" viewBox="-100 -100 200 200"><defs><linearGradient id="we-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f5f8"/><stop offset=".3" stop-color="#b9bcc4"/><stop offset=".5" stop-color="#eceef2"/><stop offset=".72" stop-color="#a7abb4"/><stop offset="1" stop-color="#dfe1e6"/></linearGradient><pattern id="we-glit-a" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r="0.9" fill="#fff" opacity="1"/><circle cx="9" cy="11" r="0.6" fill="#fff" opacity="0.7"/><circle cx="15" cy="4" r="0.8" fill="#fff" opacity="0.9"/><circle cx="20" cy="16" r="0.5" fill="#fff" opacity="0.6"/><circle cx="5" cy="19" r="0.7" fill="#fff" opacity="0.8"/><circle cx="12" cy="21" r="0.9" fill="#fff" opacity="0.5"/><circle cx="22" cy="8" r="0.6" fill="#fff" opacity="0.9"/></pattern><pattern id="we-glit-b" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="6" cy="7" r="0.7" fill="#fff" opacity="0.9"/><circle cx="17" cy="12" r="0.8" fill="#fff" opacity="0.6"/><circle cx="3" cy="14" r="0.5" fill="#fff" opacity="0.8"/><circle cx="11" cy="2" r="0.9" fill="#fff" opacity="0.6"/><circle cx="21" cy="22" r="0.6" fill="#fff" opacity="0.9"/><circle cx="14" cy="17" r="0.7" fill="#fff" opacity="0.5"/></pattern></defs><circle r="99.5" class="wrim"/>${parts}<circle r="13" class="whub"/></svg></div>`);
   }
   function wheelSet(el, rollId, face, jitter) {
     const w = el.querySelector('.wheel');

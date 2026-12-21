@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797893773); mask-image: url(../assets/icons/gift-open.svg?v=1797893773); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797893915); mask-image: url(../assets/icons/gift-open.svg?v=1797893915); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -229,8 +229,9 @@ body.host { height: 100vh; overflow: hidden; }
 .wheel .ws1, .wheel .ws3, .wheel .ws5 { fill: #dcdce1; }
 .wheel .ws6 { fill: url(#we-gold); }
 .wheel .wt { font: 800 11px var(--font); letter-spacing: -.01em; }
-.wheel .wt0 { fill: #c58b00; } .wheel .wt1 { fill: #2f6fed; } .wheel .wt2 { fill: #179a57; }
-.wheel .wt3 { fill: #d9267a; } .wheel .wt4 { fill: #7c3aed; } .wheel .wt5 { fill: #e0560c; } .wheel .wt6 { fill: #fff; paint-order: stroke; stroke: rgba(90, 60, 0, .35); stroke-width: 1.2px; }
+/* trivia green · unscramble purple · rebus orange · memory yellow · feud blue · reaction red */
+.wheel .wt0 { fill: #179a57; } .wheel .wt1 { fill: #7c3aed; } .wheel .wt2 { fill: #ea6a0a; }
+.wheel .wt3 { fill: #d4a100; } .wheel .wt4 { fill: #2f6fed; } .wheel .wt5 { fill: #dc2626; } .wheel .wt6 { fill: #fff; paint-order: stroke; stroke: rgba(90, 60, 0, .35); stroke-width: 1.2px; }
 .wheel .whub { fill: #2a2d35; stroke: #ececef; stroke-width: 2; }
 .wheel-pointer { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); width: 0; height: 0; z-index: 2;
   border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--text); filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }

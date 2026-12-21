@@ -362,6 +362,7 @@ function restartRound() {
 }
 function differentGame() {
   if (!S.steal) return;
+  if (S.test) return endTest(false);
   clearTimers();
   S.game = null;
   S.phase = 'die';
@@ -382,9 +383,9 @@ function startTest(type) {
   commit();
   if (type) { startIntro(type); beginGame(); }
 }
-function endTest() {
+function endTest(rotate = true) {
   clearTimers(); history = [];
-  S.players.push(S.players.shift());
+  if (rotate) S.players.push(S.players.shift());
   S.players.forEach(p => { p.revealed = false; p.giftId = null; });
   Object.assign(S, { phase: 'lobby', steal: null, game: null, result: null, die: null, gifts: [], order: [], active: null, revealPid: null });
   commit();
@@ -540,7 +541,7 @@ HG.trivia = {
 function raceGame(kind) {
   return {
     init(g) {
-      g.wrong = {};
+      g.wrong = {}; g.last = {};
       if (kind === 'unscramble') { g.word = pick('unscramble') || 'secret'; g.scr = WE.scramble(g.word); }
       else { g.rebus = pick('rebus') || { text: 'NO REBUS', answers: ['none'] }; }
     },
@@ -552,8 +553,9 @@ function raceGame(kind) {
       if (m.k !== 'guess' || g.winner || !isContestant(pid)) return;
       const guess = WE.squash(m.v);
       const hit = a => kind === 'rebus' ? WE.nearly(a, m.v) : WE.squash(a) === guess;
-      if (guess && this.answers(g).some(hit)) { finish(pid); return; }
+      if (guess && this.answers(g).some(hit)) { (g.last = g.last || {})[pid] = String(m.v).trim().slice(0, 40); finish(pid); return; }
       g.wrong[pid] = (g.wrong[pid] || 0) + 1;
+      (g.last = g.last || {})[pid] = String(m.v).trim().slice(0, 40);
       commit();
     },
     build(root) {
@@ -566,7 +568,9 @@ function raceGame(kind) {
         $('.race-answer', root).textContent = g.winner ? (kind === 'unscramble' ? g.word.toUpperCase() : (g.rebus.answers || [])[0] || '') : '';
         $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
           const n = g.wrong[id] || 0;
-          if (g.winner === id) return [id, '✓ Solved it', 'good'];
+          const last = (g.last || {})[id];
+          if (g.winner === id) return [id, kind === 'rebus' && last ? `✓ “${esc(last)}”` : '✓ solved it', 'good'];
+          if (kind === 'rebus') return [id, last ? `“${esc(last)}”` : 'typing…', last ? 'bad' : ''];
           return [id, n ? `${n} wrong guess${n === 1 ? '' : 'es'}` : 'typing…', ''];
         }));
       };
@@ -969,7 +973,7 @@ function renderControls() {
 
 function renderBanner() {
   const b = $('#banner');
-  const w = S.phase === 'game' && S.game && !['reaction', 'trivia'].includes(S.game.type) && S.game.winner;
+  const w = S.phase === 'game' && S.game && !['reaction', 'trivia', 'rebus'].includes(S.game.type) && S.game.winner;
   if (w) {
     const h = `<div class="banner-in"><span>${esc(nm(w))} won</span></div>`;
     if (b._h !== h) { b.innerHTML = h; b._h = h; }

@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797888947); mask-image: url(../assets/icons/gift-open.svg?v=1797888947); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797889105); mask-image: url(../assets/icons/gift-open.svg?v=1797889105); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -469,6 +469,7 @@ body.player #app { display: block; height: auto; min-height: 100dvh; }
 .p-choice.correct { border-color: var(--green); background: var(--green-bg); opacity: 1; }
 .p-feedback { font-size: 18px; font-weight: 700; color: var(--accent); min-height: 1.3em; text-align: center; }
 .p-feedback.bad { color: var(--red); }
+.p-feedback.good { color: var(--green); }
 .p-feedback.wrong-fade { color: var(--red, #ef4444); animation: wrongfade 3.4s forwards; }
 @keyframes wrongfade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 .p-game .tiles { gap: 7px; margin: 10px 0; }

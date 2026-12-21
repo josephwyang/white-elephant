@@ -109,7 +109,7 @@ function render() {
   if (view.isActive && !wasActive) buzz([90, 60, 90]);
   wasActive = view.isActive;
   const w = $('#pwin');
-  const gw = view.phase === 'game' && view.game && view.game.winner && (view.game.role === 'a' || view.game.role === 'b') && !['reaction', 'trivia'].includes(view.game.type) ? view.game.winner : null;
+  const gw = view.phase === 'game' && view.game && view.game.winner && (view.game.role === 'a' || view.game.role === 'b') && !['reaction', 'trivia', 'rebus'].includes(view.game.type) ? view.game.winner : null;
   if (gw) w.innerHTML = gw.you ? '<div><div class="big-emoji">🏆</div><div>you win!</div></div>' : `<div><div class="big-emoji">😬</div><div>${esc(gw.name)} wins</div></div>`;
   w.classList.toggle('show', !!gw);
 }
@@ -369,7 +369,15 @@ function racePG(kind) {
         fb.textContent = 'wrong'; fb.classList.remove('wrong-fade'); void fb.offsetWidth; fb.classList.add('wrong-fade');
         buzz(80);
       }
-      if (g.winner) f.a.disabled = true;
+      if (g.winner) {
+        f.a.disabled = true;
+        if (kind === 'rebus') {
+          const fb = $('.p-feedback', r);
+          fb.classList.remove('wrong-fade');
+          fb.textContent = g.winner.you ? '✓ correct!' : `${g.winner.name} got it first`;
+          fb.classList.toggle('good', g.winner.you); fb.classList.toggle('bad', !g.winner.you);
+        }
+      }
     };
   };
 }

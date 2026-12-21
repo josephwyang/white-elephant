@@ -1,0 +1,1199 @@
+// Host (laptop / TV) — owns the whole game state. Phones send intents; host broadcasts views.
+(() => {
+'use strict';
+const { esc, html, GAMES, DIE_ORDER, LOCK, pips } = WE;
+const C = window.CONTENT || {};
+const SAVE_KEY = 'we-host-v1';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+let S = null;                 // game state (persisted)
+let peer = null, peerGen = 0, peerOpen = false;
+const conns = new Map();      // pid -> DataConnection
+let timers = [];
+let history = [];
+
+const later = (ms, fn) => { const id = setTimeout(() => { timers = timers.filter(t => t !== id); fn(); }, ms); timers.push(id); return id; };
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+// ───────────────────────── lookups ─────────────────────────
+const P = id => S.players.find(p => p.id === id);
+const G = id => S.gifts.find(g => g.id === id);
+const giftOf = p => (p && p.giftId) ? G(p.giftId) : null;
+const nm = id => (P(id) || {}).name || '?';
+const isLocked = g => g.steals >= 2;
+const canSteal = g => !!g && !isLocked(g) && g.id !== S.blocked;
+const online = id => { const c = conns.get(id); return !!(c && c.open); };
+const stealTargets = () => S.players.filter(p => p.id !== S.active && p.giftId && G(p.giftId));
+const anyStealable = () => stealTargets().some(p => canSteal(G(p.giftId)));
+const isContestant = pid => S.game && (pid === S.game.a || pid === S.game.b);
+const giftPub = g => ({ name: g.name, from: g.from, left: Math.max(0, 2 - g.steals), locked: isLocked(g) });
+
+function fresh(room, players = []) {
+  return { v: 1, room, phase: 'lobby', players, gifts: [], order: [], active: null, blocked: null, chain: false,
+    revealPid: null, lastGift: null, steal: null, die: null, game: null, result: null, count: 0, notice: '', used: {} };
+}
+
+// ───────────────────────── persistence / commit ─────────────────────────
+const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} };
+const load = () => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } };
+let pending = false;
+function commit() { if (pending) return; pending = true; setTimeout(flush, 0); }
+function flush() { pending = false; save(); render(); broadcast(); }
+function checkpoint() { history.push(JSON.stringify(S)); if (history.length > 50) history.shift(); }
+function undo() {
+  if (!history.length) return toast('Nothing to undo');
+  clearTimers();
+  S = JSON.parse(history.pop());
+  resume();
+  commit();
+  toast('Undone');
+}
+
+// ───────────────────────── networking ─────────────────────────
+function connectPeer() {
+  const gen = ++peerGen;
+  try { peer && peer.destroy(); } catch {}
+  peerOpen = false; renderTop();
+  const p = new Peer(WE.PEER_PREFIX + S.room, WE.PEER_OPTS);
+  peer = p;
+  p.on('open', () => { if (gen !== peerGen) return; peerOpen = true; renderTop(); });
+  p.on('connection', conn => {
+    if (gen !== peerGen) return;
+    conn.on('data', d => { try { handle(conn, d); } catch (e) { console.error(e); } });
+    conn.on('close', () => dropConn(conn));
+    conn.on('error', () => dropConn(conn));
+  });
+  p.on('disconnected', () => {
+    if (gen !== peerGen) return;
+    peerOpen = false; renderTop();
+    setTimeout(() => { if (gen === peerGen && !p.destroyed) { try { p.reconnect(); } catch { connectPeer(); } } }, 1500);
+  });
+  p.on('error', err => {
+    if (gen !== peerGen) return;
+    console.warn('peer error:', err.type, err);
+    if (!['network', 'server-error', 'socket-error', 'socket-closed', 'unavailable-id', 'disconnected', 'browser-incompatible'].includes(err.type)) return;
+    if (err.type === 'unavailable-id') toast('Reclaiming the room — one moment…');
+    peerOpen = false; renderTop();
+    setTimeout(() => { if (gen === peerGen) connectPeer(); }, 3000);
+  });
+}
+function dropConn(conn) {
+  if (conn.pid && conns.get(conn.pid) === conn) { conns.delete(conn.pid); commit(); }
+}
+function broadcast() {
+  for (const [pid, c] of conns) {
+    if (!c.open) continue;
+    try { c.send({ t: 'v', v: viewFor(pid) }); } catch (e) { console.warn(e); }
+  }
+}
+function uniqueName(name, pid) {
+  let n = name, i = 2;
+  while (S.players.some(p => p.id !== pid && p.name.toLowerCase() === n.toLowerCase())) n = `${name} ${i++}`;
+  return n;
+}
+function insertLate(p) {
+  // Put a late arrival at a random spot among the players who haven't been revealed yet.
+  let start = 0;
+  S.order.forEach((id, i) => { const q = P(id); if (q && (q.revealed || id === S.revealPid || id === S.active)) start = i + 1; });
+  const pos = start + Math.floor(Math.random() * (S.order.length - start + 1));
+  S.order.splice(pos, 0, p.id);
+}
+
+function handle(conn, m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'hello') {
+    const pid = String(m.pid || '').slice(0, 40);
+    if (!pid) return;
+    const name = String(m.name || '').trim().slice(0, 24) || 'Player';
+    let p = P(pid);
+    if (!p) {
+      p = { id: pid, name: uniqueName(name, pid), revealed: false, giftId: null };
+      S.players.push(p);
+      if (S.phase !== 'lobby') insertLate(p);
+    } else if (p.name !== name) {
+      p.name = uniqueName(name, pid);
+    }
+    const old = conns.get(pid);
+    if (old && old !== conn) { old.pid = null; try { old.close(); } catch {} }
+    conn.pid = pid;
+    conns.set(pid, conn);
+    commit();
+    return;
+  }
+  const pid = conn.pid;
+  if (!pid || !P(pid)) return;
+  switch (m.t) {
+    case 'open':   if (pid === S.active) chooseOpen(); break;
+    case 'steal':  if (pid === S.active) chooseSteal(); break;
+    case 'back':   if (pid === S.active) backToChoose(); break;
+    case 'victim': if (pid === S.active) pickVictim(String(m.id)); break;
+    case 'roll':   if (S.steal && pid === S.steal.stealer) rollDie(); break;
+    case 'g':      if (S.phase === 'game' && S.game && HG[S.game.type]) HG[S.game.type].msg(S.game, pid, m); break;
+  }
+}
+
+function statusLine() {
+  const a = S.active ? nm(S.active) : '';
+  const st = S.steal, gname = st ? (G(st.gift) || {}).name : '';
+  switch (S.phase) {
+    case 'lobby': return 'You’re in! Waiting for the host to start.';
+    case 'shuffle': return 'Shuffling the turn order…';
+    case 'reveal': return 'Who’s up next?';
+    case 'choose': return `${a} is deciding…`;
+    case 'record': return `${a} is opening a gift`;
+    case 'opened': { const g = G(S.lastGift); return g ? `${a} opened ${g.name}` : ''; }
+    case 'pick': return `${a} is about to steal…`;
+    case 'die': return `${nm(st.stealer)} is coming for ${nm(st.victim)}’s ${gname}`;
+    case 'intro': case 'countdown': case 'game': return `${nm(st.stealer)} vs ${nm(st.victim)} — ${GAMES[S.game.type].name}`;
+    case 'result': return S.result.winner === st.stealer ? `${nm(st.stealer)} stole the ${gname}` : `${nm(st.victim)} kept the ${gname}`;
+    case 'over': return 'That’s a wrap!';
+  }
+  return '';
+}
+
+function viewFor(pid) {
+  const p = P(pid);
+  if (!p) return null;
+  const g = giftOf(p);
+  const isActive = S.active === pid && ['choose', 'record', 'pick', 'opened'].includes(S.phase);
+  const v = { phase: S.phase, now: Date.now(), status: statusLine(), me: { name: p.name, gift: g ? giftPub(g) : null },
+    isActive, notice: isActive ? S.notice : '' };
+  if (isActive && S.phase === 'choose') v.canSteal = anyStealable();
+  if (isActive && S.phase === 'pick') v.options = stealTargets().map(q => {
+    const gg = G(q.giftId);
+    return { id: q.id, name: q.name, gift: gg.name, left: Math.max(0, 2 - gg.steals), locked: isLocked(gg), blocked: gg.id === S.blocked };
+  });
+  const st = S.steal;
+  if (st && ['die', 'intro', 'countdown', 'game', 'result'].includes(S.phase)) {
+    v.steal = { a: nm(st.stealer), b: nm(st.victim), gift: (G(st.gift) || {}).name || '',
+      role: pid === st.stealer ? 'a' : pid === st.victim ? 'b' : null };
+  }
+  if (S.phase === 'die' && S.die) v.die = { rollId: S.die.rollId, face: S.die.face, rolling: S.die.rolling };
+  if (S.game && ['intro', 'countdown', 'game'].includes(S.phase)) {
+    const gm = S.game;
+    let role = pid === gm.a ? 'a' : pid === gm.b ? 'b' : null;
+    if (!role && gm.type === 'feud' && (S.phase !== 'game' || (gm.aud || []).includes(pid))) role = 'aud';
+    v.game = { type: gm.type, round: gm.round || 0, role, winner: gm.winner ? { name: nm(gm.winner), you: gm.winner === pid } : null };
+    if (S.phase === 'game' && role) Object.assign(v.game, HG[gm.type].view(gm, pid, role));
+    if (S.phase === 'countdown') v.count = S.count;
+  }
+  if (S.phase === 'result' && S.result && st) {
+    v.result = { you: S.result.winner === pid, winner: nm(S.result.winner), stole: S.result.winner === st.stealer };
+  }
+  return v;
+}
+
+// ───────────────────────── game flow ─────────────────────────
+function startGame() {
+  if (S.phase !== 'lobby') return;
+  if (S.players.length < 2) return toast('You need at least 2 players.');
+  checkpoint();
+  S.order = WE.shuffle(S.players.map(p => p.id));
+  S.players.forEach(p => { p.revealed = false; p.giftId = null; });
+  S.gifts = [];
+  S.phase = 'shuffle';
+  commit();
+  later(4600, nextReveal);
+}
+
+function nextReveal() {
+  clearTimers();
+  Object.assign(S, { steal: null, game: null, result: null, die: null, blocked: null, chain: false, notice: '' });
+  const next = S.order.map(P).find(p => p && !p.revealed);
+  if (!next) { S.phase = 'over'; S.active = null; commit(); return; }
+  const id = next.id;
+  S.phase = 'reveal'; S.revealPid = id; S.active = id;
+  commit();
+  later(2600, () => { const p = P(id); if (p) { p.revealed = true; commit(); } });
+  later(4800, () => { if (S.phase === 'reveal') { S.phase = 'choose'; commit(); } });
+}
+
+function chooseOpen() {
+  if (S.phase !== 'choose') return;
+  checkpoint(); S.phase = 'record'; commit();
+}
+function chooseSteal() {
+  if (S.phase !== 'choose' || !anyStealable()) return;
+  checkpoint(); S.phase = 'pick'; commit();
+}
+function backToChoose() {
+  if (!['pick', 'record'].includes(S.phase)) return;
+  S.phase = 'choose'; commit();
+}
+function saveGift(name, from) {
+  if (S.phase !== 'record') return;
+  name = String(name || '').trim();
+  if (!name) return;
+  checkpoint();
+  const g = { id: WE.uid(8), name: name.slice(0, 60), from: String(from || '').slice(0, 30), steals: 0 };
+  S.gifts.push(g);
+  const p = P(S.active); if (p) p.giftId = g.id;
+  S.lastGift = g.id; S.phase = 'opened'; S.notice = '';
+  commit();
+  later(4500, nextReveal);
+}
+function pickVictim(vid) {
+  if (S.phase !== 'pick') return;
+  const v = P(vid), g = giftOf(v);
+  if (!v || vid === S.active || !canSteal(g)) return;
+  checkpoint();
+  S.steal = { stealer: S.active, victim: vid, gift: g.id };
+  S.die = { rollId: 0, rolling: false, face: null };
+  S.phase = 'die';
+  commit();
+}
+function audience() {
+  const st = S.steal || {};
+  return S.players.filter(p => online(p.id) && p.id !== st.stealer && p.id !== st.victim).map(p => p.id);
+}
+function allowedGames() { return DIE_ORDER.filter(k => k !== 'feud' || audience().length > 0); }
+function rollDie() {
+  if (S.phase !== 'die' || !S.die || S.die.rolling || S.die.face != null) return;
+  const opts = allowedGames();
+  landDie(opts[Math.floor(Math.random() * opts.length)]);
+}
+function landDie(type) {
+  if (S.phase !== 'die' || S.die.rolling) return;
+  clearTimers();
+  S.die.face = DIE_ORDER.indexOf(type);
+  S.die.rollId = (S.die.rollId || 0) + 1;
+  S.die.rolling = true;
+  commit();
+  later(2900, () => { S.die.rolling = false; commit(); later(1700, () => startIntro(type)); });
+}
+function startIntro(type) {
+  clearTimers();
+  S.phase = 'intro';
+  S.game = { type, a: S.steal.stealer, b: S.steal.victim, round: 0, ties: 0 };
+  commit();
+}
+function beginGame() {
+  if (S.phase !== 'intro') return;
+  S.phase = 'countdown'; S.count = 3; commit();
+  later(1000, () => { S.count = 2; commit(); });
+  later(2000, () => { S.count = 1; commit(); });
+  later(3000, () => { S.phase = 'game'; newRound(); });
+}
+function newRound() {
+  const g = S.game;
+  g.round = (g.round || 0) + 1;
+  g.winner = null;
+  HG[g.type].init(g);
+  commit();
+}
+function finish(wid) {
+  const g = S.game;
+  if (!g || g.winner) return;
+  g.winner = wid;
+  commit();
+  later(2800, () => { if (S.game === g && g.winner === wid && S.phase === 'game') toResult(); });
+}
+function toResult() {
+  clearTimers();
+  S.result = { winner: S.game.winner };
+  S.phase = 'result';
+  commit();
+}
+function award(id) {
+  if (!S.game || !['intro', 'countdown', 'game'].includes(S.phase)) return;
+  clearTimers();
+  S.game.winner = id;
+  toResult();
+}
+function restartRound() {
+  if (S.phase === 'game') { clearTimers(); newRound(); }
+}
+function differentGame() {
+  if (!S.steal) return;
+  clearTimers();
+  S.game = null;
+  S.phase = 'die';
+  S.die = { rollId: (S.die && S.die.rollId) || 0, rolling: false, face: null };
+  commit();
+}
+function continueResult() {
+  if (S.phase !== 'result') return;
+  checkpoint(); clearTimers();
+  const { stealer, victim, gift } = S.steal;
+  const g = G(gift);
+  if (S.result.winner === stealer) {
+    const v = P(victim), s = P(stealer);
+    if (v) v.giftId = null;
+    if (s) s.giftId = gift;
+    if (g) g.steals++;
+    S.active = victim; S.blocked = gift; S.chain = true;
+    S.notice = `${nm(stealer)} stole ${nm(victim)}’s ${g ? g.name : 'gift'}.`;
+    S.phase = 'choose';
+  } else {
+    S.active = stealer;
+    S.notice = `${nm(victim)} defended the ${g ? g.name : 'gift'} — ${nm(stealer)} opens a new gift.`;
+    S.phase = 'record';
+  }
+  Object.assign(S, { steal: null, game: null, result: null, die: null });
+  commit();
+}
+
+function resume() {
+  clearTimers();
+  switch (S.phase) {
+    case 'shuffle': later(1200, nextReveal); break;
+    case 'reveal': { const p = P(S.revealPid); if (p) p.revealed = true; S.phase = 'choose'; break; }
+    case 'opened': later(2500, nextReveal); break;
+    case 'die': if (S.die) { S.die.rolling = false; if (S.die.face != null) startIntro(DIE_ORDER[S.die.face]); } break;
+    case 'countdown': S.phase = 'intro'; break;
+    case 'game': {
+      const g = S.game;
+      S.phase = 'intro';
+      S.game = { type: g.type, a: g.a, b: g.b, round: g.round || 0, ties: g.ties || 0 };
+      break;
+    }
+  }
+}
+
+// ───────────────────────── player management ─────────────────────────
+function addManual(name) {
+  name = String(name || '').trim().slice(0, 24);
+  if (!name) return;
+  const p = { id: 'm-' + WE.uid(8), name: uniqueName(name, null), revealed: false, giftId: null, manual: true };
+  S.players.push(p);
+  if (S.phase !== 'lobby') insertLate(p);
+  commit();
+}
+function removePlayer(id) {
+  const p = P(id);
+  if (!p) return;
+  if (id === S.active && S.phase !== 'lobby' && S.phase !== 'over') return toast('Can’t remove the player whose turn it is.');
+  if (S.steal && (id === S.steal.stealer || id === S.steal.victim)) return toast('Can’t remove a player mid-steal.');
+  checkpoint();
+  if (p.giftId) S.gifts = S.gifts.filter(g => g.id !== p.giftId);
+  S.players = S.players.filter(q => q.id !== id);
+  S.order = S.order.filter(q => q !== id);
+  const c = conns.get(id);
+  if (c) { conns.delete(id); c.pid = null; try { c.send({ t: 'removed' }); } catch {} setTimeout(() => { try { c.close(); } catch {} }, 300); }
+  commit();
+}
+function newGame() {
+  if (!confirm('Start a new game? Everyone stays connected, but gifts and turn order are cleared.')) return;
+  clearTimers(); history = [];
+  S = fresh(S.room, S.players.map(p => ({ id: p.id, name: p.name, revealed: false, giftId: null, manual: p.manual })));
+  commit();
+}
+
+// ───────────────────────── content picking ─────────────────────────
+function pick(kind) {
+  const bank = C[kind] || [];
+  if (!bank.length) return null;
+  S.used[kind] = S.used[kind] || [];
+  let avail = bank.map((_, i) => i).filter(i => !S.used[kind].includes(i));
+  if (!avail.length) { S.used[kind] = []; avail = bank.map((_, i) => i); }
+  const i = avail[Math.floor(Math.random() * avail.length)];
+  S.used[kind].push(i);
+  return JSON.parse(JSON.stringify(bank[i]));
+}
+
+// ───────────────────────── mini-games (host side) ─────────────────────────
+function gameHead() {
+  const g = S.game, info = GAMES[g.type], gift = G(S.steal.gift);
+  return `<div class="game-head"><span class="gh-game">${info.icon} ${esc(info.name)}</span><span class="gh-sep"></span>
+    <span>${esc(nm(g.a))} <span class="muted">vs</span> ${esc(nm(g.b))}</span><span class="gh-sep"></span>
+    <span class="muted">for&nbsp;</span><b>${esc(gift ? gift.name : '')}</b></div>`;
+}
+function duelHtml(items) {
+  return items.map(([id, txt, cls]) => `<div class="duel-p ${cls || ''} ${S.game.winner === id ? 'win' : ''}">
+    <div class="dp-role">${id === S.game.a ? 'Stealer' : 'Defender'}</div>
+    <div class="dp-name">${esc(nm(id))}</div><div class="dp-state">${txt}</div></div>`).join('<div class="duel-vs">vs</div>');
+}
+const rebusHtml = it => !it ? '' : it.image
+  ? `<div class="rebus"><img src="${esc(it.image)}" alt=""></div>`
+  : `<div class="rebus text"><pre>${esc(it.text || '')}</pre></div>`;
+const tilesHtml = s => `<div class="tiles">${[...s].map(ch => ch === ' ' ? '<span class="tile-gap"></span>' : `<span class="tile">${esc(ch)}</span>`).join('')}</div>`;
+const roundOk = (g, r) => () => S.game === g && g.round === r && S.phase === 'game';
+
+const HG = {};
+
+HG.trivia = {
+  init(g) {
+    g.q = pick('trivia') || { q: 'No trivia questions — add some in js/content.js', choices: ['OK'], answer: 0 };
+    g.ans = {}; g.stage = 'ask';
+  },
+  view(g, pid, role) {
+    const v = { q: g.q.q, choices: g.q.choices || null, stage: g.stage };
+    if (g.ans[pid]) v.mine = { v: g.ans[pid].v, ok: g.ans[pid].ok };
+    if (g.stage === 'reveal') v.correct = g.q.choices ? g.q.answer : (g.q.answers || [])[0];
+    return v;
+  },
+  msg(g, pid, m) {
+    if (m.k !== 'answer' || g.stage !== 'ask' || g.winner || !isContestant(pid) || g.ans[pid]) return;
+    const q = g.q;
+    const ok = q.choices ? Number(m.v) === q.answer : (q.answers || []).some(a => WE.squash(a) && WE.squash(a) === WE.squash(m.v));
+    g.ans[pid] = { v: q.choices ? Number(m.v) : String(m.v).slice(0, 80), ok };
+    if (ok) { g.stage = 'reveal'; finish(pid); return; }
+    if (g.ans[g.a] && g.ans[g.b]) {
+      g.stage = 'reveal'; commit();
+      const ok2 = roundOk(g, g.round);
+      later(3800, () => { if (ok2()) newRound(); });
+    } else commit();
+  },
+  build(root) {
+    const g = S.game, q = g.q;
+    root.append(html(`<div class="g-trivia">${gameHead()}
+      <h2 class="q-text center">${esc(q.q)}</h2>
+      ${q.choices ? `<div class="choices">${q.choices.map((c, i) => `<div class="choice" data-i="${i}"><b>${'ABCDEF'[i]}</b><span class="ch-t">${esc(c)}</span><span class="ch-who"></span></div>`).join('')}</div>`
+        : '<div class="text-reveal center"></div>'}
+      <div class="duel"></div></div>`));
+    return () => {
+      const g = S.game, rev = g.stage === 'reveal';
+      if (q.choices) {
+        $$('.choice', root).forEach(el => {
+          const i = +el.dataset.i;
+          const who = [g.a, g.b].filter(id => g.ans[id] && g.ans[id].v === i).map(nm);
+          el.classList.toggle('correct', rev && i === q.answer);
+          el.classList.toggle('wrong', rev && who.length > 0 && i !== q.answer);
+          el.querySelector('.ch-who').textContent = rev ? who.join(' · ') : '';
+        });
+      } else {
+        const t = $('.text-reveal', root);
+        t.textContent = rev ? `Answer: ${(q.answers || [])[0] || ''}` : '';
+      }
+      $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
+        const a = g.ans[id];
+        if (!a) return [id, 'Thinking…', ''];
+        if (!rev) return [id, 'Locked in', 'locked'];
+        return [id, a.ok ? '✓ Correct' : `✗ ${q.choices ? 'Wrong' : esc(a.v)}`, a.ok ? 'good' : 'bad'];
+      }));
+    };
+  },
+};
+
+function raceGame(kind) {
+  return {
+    init(g) {
+      g.wrong = {};
+      if (kind === 'unscramble') { g.word = pick('unscramble') || 'secret'; g.scr = WE.scramble(g.word); }
+      else { g.rebus = pick('rebus') || { text: 'NO REBUS', answers: ['none'] }; }
+    },
+    answers(g) { return kind === 'unscramble' ? [g.word] : (g.rebus.answers || []); },
+    view(g, pid) {
+      return kind === 'unscramble' ? { scr: g.scr, wrong: g.wrong[pid] || 0 } : { rebus: { image: g.rebus.image, text: g.rebus.text }, wrong: g.wrong[pid] || 0 };
+    },
+    msg(g, pid, m) {
+      if (m.k !== 'guess' || g.winner || !isContestant(pid)) return;
+      const guess = WE.squash(m.v);
+      if (guess && this.answers(g).some(a => WE.squash(a) === guess)) { finish(pid); return; }
+      g.wrong[pid] = (g.wrong[pid] || 0) + 1;
+      commit();
+    },
+    build(root) {
+      const g = S.game;
+      const puzzle = kind === 'unscramble' ? tilesHtml(g.scr) : rebusHtml(g.rebus);
+      root.append(html(`<div class="g-race">${gameHead()}
+        <div class="eyebrow center">${kind === 'unscramble' ? 'Unscramble this word' : 'What word or phrase is this?'}</div>
+        ${puzzle}<div class="race-answer center"></div><div class="duel"></div></div>`));
+      return () => {
+        const g = S.game;
+        $('.race-answer', root).textContent = g.winner ? (kind === 'unscramble' ? g.word.toUpperCase() : (g.rebus.answers || [])[0] || '') : '';
+        $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
+          const n = g.wrong[id] || 0;
+          if (g.winner === id) return [id, '✓ Solved it', 'good'];
+          return [id, n ? `${n} wrong guess${n === 1 ? '' : 'es'}` : 'Typing…', ''];
+        }));
+      };
+    },
+  };
+}
+HG.unscramble = raceGame('unscramble');
+HG.rebus = raceGame('rebus');
+
+HG.memory = {
+  init(g) {
+    const faces = WE.shuffle(WE.FACES).slice(0, 10);
+    g.decks = { [g.a]: WE.shuffle([...faces, ...faces]), [g.b]: WE.shuffle([...faces, ...faces]) };
+    g.boards = { [g.a]: { rev: [], mat: [], moves: 0 }, [g.b]: { rev: [], mat: [], moves: 0 } };
+  },
+  view(g, pid, role) { return (role === 'a' || role === 'b') ? { deck: g.decks[pid] } : {}; },
+  msg(g, pid, m) {
+    if (m.k !== 'mem' || g.winner || !isContestant(pid)) return;
+    const deck = g.decks[pid];
+    const idx = a => (Array.isArray(a) ? a : []).map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < 20);
+    const mat = [...new Set(idx(m.mat))];
+    // only accept genuine pairs
+    const valid = mat.filter(i => mat.some(j => j !== i && deck[j] === deck[i]));
+    g.boards[pid] = { rev: idx(m.rev).slice(0, 2), mat: valid, moves: +m.moves || 0 };
+    if (valid.length >= 20) finish(pid); else commit();
+  },
+  build(root) {
+    const g = S.game;
+    root.append(html(`<div class="g-memory">${gameHead()}<div class="mboards">${[g.a, g.b].map(id => `
+      <div class="mboard" data-id="${esc(id)}"><div class="mb-head"><span class="mb-name">${esc(nm(id))}</span><span class="mb-pairs"></span></div>
+      <div class="mgrid host">${g.decks[id].map(e => `<div class="mcell"><span class="em">${e}</span></div>`).join('')}</div></div>`).join('')}
+      </div></div>`));
+    return () => {
+      const g = S.game;
+      $$('.mboard', root).forEach(el => {
+        const id = el.dataset.id, b = g.boards[id];
+        $$('.mcell', el).forEach((c, i) => {
+          c.classList.toggle('up', b.rev.includes(i) || b.mat.includes(i));
+          c.classList.toggle('matched', b.mat.includes(i));
+        });
+        $('.mb-pairs', el).textContent = `${b.mat.length / 2} / 10 pairs`;
+        el.classList.toggle('won', g.winner === id);
+      });
+    };
+  },
+};
+
+HG.feud = {
+  parts(g) { return [g.a, g.b, ...g.aud]; },
+  init(g) {
+    g.prompt = pick('feud') || 'Name something you bring to a party';
+    g.aud = audience();
+    g.ans = {}; g.match = {}; g.stage = 'answer'; g.showAB = false; g.revealN = 0;
+    g.order = WE.shuffle(g.aud);
+    g.deadline = Date.now() + 30000;
+    const ok = roundOk(g, g.round);
+    later(30000, () => { if (ok()) HG.feud.close(g); });
+  },
+  view(g, pid) {
+    const mine = g.ans[pid];
+    return { prompt: g.prompt, stage: g.stage, remain: Math.max(0, g.deadline - Date.now()), mine: mine ? { text: mine.text, locked: mine.locked } : null };
+  },
+  msg(g, pid, m) {
+    if (g.stage !== 'answer' || !this.parts(g).includes(pid)) return;
+    if (g.ans[pid] && g.ans[pid].locked) return;
+    const text = String(m.v || '').slice(0, 60);
+    if (m.k === 'draft') { g.ans[pid] = { text, locked: false }; return; }
+    if (m.k === 'lock') {
+      if (!text.trim()) return;
+      g.ans[pid] = { text, locked: true };
+      if (this.parts(g).every(id => g.ans[id] && g.ans[id].locked)) this.close(g); else commit();
+    }
+  },
+  close(g) {
+    if (g.stage !== 'answer') return;
+    g.stage = 'reveal';
+    const ta = (g.ans[g.a] || {}).text || '', tb = (g.ans[g.b] || {}).text || '';
+    for (const id of g.aud) {
+      const t = (g.ans[id] || {}).text || '';
+      let mm = '';
+      if (t && WE.feudMatch(t, ta)) mm += 'a';
+      if (t && WE.feudMatch(t, tb)) mm += 'b';
+      g.match[id] = mm;
+    }
+    commit();
+    const ok = roundOk(g, g.round);
+    later(1200, () => { if (ok()) { g.showAB = true; commit(); } });
+    g.order.forEach((id, i) => later(3400 + i * 1800, () => { if (ok()) { g.revealN = i + 1; commit(); } }));
+    later(3400 + g.order.length * 1800 + 300, () => { if (ok()) { g.stage = 'tally'; commit(); } });
+  },
+  scores(g) {
+    let a = 0, b = 0;
+    g.order.slice(0, g.revealN).forEach(id => { const m = g.match[id] || ''; if (m.includes('a')) a++; if (m.includes('b')) b++; });
+    return { a, b };
+  },
+  tie() {
+    const g = S.game;
+    if (!g || g.type !== 'feud' || g.stage !== 'tally') return;
+    clearTimers();
+    g.ties = (g.ties || 0) + 1;
+    if (g.ties >= 3) { g.type = 'rps'; toast('Three ties — Rock Paper Scissors!'); }
+    newRound();
+  },
+  build(root) {
+    const g = S.game;
+    const big = id => `<div class="fcard big" data-id="${esc(id)}"><div class="fc-role">${id === g.a ? 'Stealer' : 'Defender'}</div>
+      <div class="fc-name">${esc(nm(id))}</div><div class="fc-state"></div><div class="fc-answer"></div><div class="fc-score">0</div></div>`;
+    root.append(html(`<div class="g-feud">${gameHead()}
+      <div class="feud-top"><h2 class="q-text">${esc(g.prompt)}</h2>
+        <div class="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="t-bg"/><circle cx="22" cy="22" r="19" class="t-fg"/></svg><span class="t-num">30</span></div></div>
+      <div class="feud-duel">${big(g.a)}<div class="duel-vs">vs</div>${big(g.b)}</div>
+      <div class="feud-aud-head"><span class="eyebrow">The crowd</span><span class="feud-hint muted"></span></div>
+      <div class="feud-aud">${g.order.map(id => `<div class="fcard small" data-id="${esc(id)}">
+        <div class="fc-name">${esc(nm(id))}</div><div class="fc-state"></div><div class="fc-answer"></div><div class="fc-match"></div></div>`).join('')
+        || '<div class="muted">No audience connected.</div>'}</div>
+      <div class="feud-tally"></div></div>`));
+    const cycle = ['', 'a', 'b', 'ab'];
+    $('.feud-aud', root).addEventListener('click', e => {
+      const card = e.target.closest('.fcard'); const g = S.game;
+      if (!card || !g || g.stage === 'answer') return;
+      const id = card.dataset.id;
+      if (g.order.indexOf(id) >= g.revealN) return;
+      g.match[id] = cycle[(cycle.indexOf(g.match[id] || '') + 1) % cycle.length];
+      commit();
+    });
+    $('.feud-tally', root).addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.act === 'win') finish(b.dataset.id);
+      if (b.dataset.act === 'tie') HG.feud.tie();
+    });
+    const ring = $('.t-fg', root), num = $('.t-num', root), C2 = 2 * Math.PI * 19;
+    ring.style.strokeDasharray = C2;
+    const tick = () => {
+      const g = S.game; if (!g || g.type !== 'feud') return;
+      const left = g.stage === 'answer' ? Math.max(0, g.deadline - Date.now()) : 0;
+      num.textContent = Math.ceil(left / 1000);
+      ring.style.strokeDashoffset = C2 * (1 - left / 30000);
+      $('.timer', root).classList.toggle('urgent', g.stage === 'answer' && left < 10000);
+    };
+    const iv = setInterval(tick, 200);
+    return {
+      destroy() { clearInterval(iv); },
+      update() {
+        const g = S.game; tick();
+        const sc = HG.feud.scores(g);
+        $('.timer', root).classList.toggle('hidden', g.stage !== 'answer');
+        for (const id of [g.a, g.b]) {
+          const el = $(`.fcard.big[data-id="${CSS.escape(id)}"]`, root), a = g.ans[id];
+          el.classList.toggle('locked', !!(a && a.locked));
+          el.classList.toggle('shown', g.showAB);
+          el.classList.toggle('win', g.winner === id);
+          $('.fc-state', el).innerHTML = g.stage === 'answer' ? (a && a.locked ? `${LOCK} Locked in` : 'Thinking…') : '';
+          $('.fc-answer', el).textContent = g.showAB ? (a && a.text.trim() ? a.text : '— no answer —') : '';
+          $('.fc-score', el).textContent = id === g.a ? sc.a : sc.b;
+        }
+        $$('.fcard.small', root).forEach(el => {
+          const id = el.dataset.id, a = g.ans[id], shown = g.stage !== 'answer' && g.order.indexOf(id) < g.revealN;
+          const m = g.match[id] || '';
+          el.classList.toggle('locked', !!(a && a.locked));
+          el.classList.toggle('shown', shown);
+          el.classList.toggle('hit', shown && !!m);
+          $('.fc-state', el).innerHTML = g.stage === 'answer' ? (a && a.locked ? `${LOCK} Locked` : '…') : '';
+          $('.fc-answer', el).textContent = shown ? (a && a.text.trim() ? a.text : '— no answer —') : '';
+          $('.fc-match', el).textContent = shown ? (m ? m.split('').map(k => `+1 ${nm(k === 'a' ? g.a : g.b)}`).join('  ') : 'no match') : '';
+        });
+        $('.feud-hint', root).textContent = g.stage === 'answer'
+          ? `${HG.feud.parts(g).filter(id => g.ans[id] && g.ans[id].locked).length} / ${HG.feud.parts(g).length} locked in`
+          : 'Click a revealed answer to fix a match';
+        const t = $('.feud-tally', root);
+        let th = '';
+        if (g.stage === 'tally' && !g.winner) {
+          if (sc.a !== sc.b) {
+            const w = sc.a > sc.b ? g.a : g.b;
+            th = `<div class="tally-line">${esc(nm(g.a))} <b>${sc.a}</b> — <b>${sc.b}</b> ${esc(nm(g.b))}</div><button class="primary xl" data-act="win" data-id="${esc(w)}">Confirm — ${esc(nm(w))} wins</button>`;
+          } else {
+            th = `<div class="tally-line">Tied ${sc.a}–${sc.b}</div><button class="primary xl" data-act="tie">${(g.ties || 0) + 1 >= 3 ? 'Third tie — Rock Paper Scissors' : 'Tie — play another round'}</button>`;
+          }
+        }
+        if (t._h !== th) { t.innerHTML = th; t._h = th; }
+      },
+    };
+  },
+};
+
+HG.reaction = {
+  init(g) {
+    g.stage = 'ready'; g.res = {}; g.greenAt = null;
+    const ok = roundOk(g, g.round);
+    later(1300, () => { if (ok()) { g.stage = 'set'; commit(); } });
+    later(2600, () => {
+      if (!ok()) return;
+      const delay = 1000 + Math.random() * 14000;
+      g.stage = 'red'; g.greenAt = Date.now() + delay; commit();
+      later(delay, () => { if (ok() && g.stage === 'red') { g.stage = 'green'; commit(); } });
+      later(delay + 8000, () => {
+        if (!ok() || g.stage === 'done') return;
+        for (const id of [g.a, g.b]) if (g.res[id] == null) g.res[id] = 9999;
+        HG.reaction.resolve(g);
+      });
+    });
+  },
+  view(g, pid) {
+    const v = { stage: g.stage, greenAt: g.greenAt, mine: g.res[pid] ?? null };
+    if (g.stage === 'done') v.res = [g.a, g.b].map(id => ({ name: nm(id), r: g.res[id] ?? null }));
+    return v;
+  },
+  msg(g, pid, m) {
+    if (m.k !== 'tap' || !isContestant(pid) || g.res[pid] != null || g.winner) return;
+    if (!['red', 'green'].includes(g.stage)) return;
+    g.res[pid] = m.early ? 'early' : Math.max(1, Math.min(9999, Math.round(+m.ms || 9999)));
+    if (m.early || (g.res[g.a] != null && g.res[g.b] != null)) this.resolve(g); else commit();
+  },
+  resolve(g) {
+    g.stage = 'done';
+    const ra = g.res[g.a], rb = g.res[g.b];
+    let w = null;
+    if (ra === 'early' && rb === 'early') w = null;
+    else if (ra === 'early') w = g.b;
+    else if (rb === 'early') w = g.a;
+    else if (ra !== rb) w = ra < rb ? g.a : g.b;
+    if (w) finish(w);
+    else { commit(); const ok = roundOk(g, g.round); toast('Dead heat — again!'); later(2500, () => { if (ok()) newRound(); }); }
+  },
+  build(root) {
+    root.append(html(`<div class="g-react">${gameHead()}<div class="rpanel"><div class="rp-big"></div><div class="rp-sub">Watch your phone — tap the moment it turns green</div></div><div class="duel"></div></div>`));
+    return () => {
+      const g = S.game;
+      const panel = $('.rpanel', root);
+      panel.className = 'rpanel ' + g.stage;
+      $('.rp-big', root).textContent = g.stage === 'done' && g.winner ? `🏆 ${nm(g.winner)} wins!` : ({ ready: 'Ready…', set: 'Set…', red: 'Wait for green', green: 'GO!', done: 'Dead heat!' }[g.stage] || '');
+      $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
+        const r = g.res[id];
+        if (r == null) return [id, g.stage === 'done' ? '—' : (g.stage === 'red' || g.stage === 'green') ? 'Waiting…' : '', ''];
+        if (r === 'early') return [id, 'Too early!', 'bad'];
+        if (r >= 9999) return [id, 'No tap', 'bad'];
+        return [id, `<span class="ms">${r}</span> ms`, g.winner === id ? 'good' : ''];
+      }));
+    };
+  },
+};
+
+const RPS = { r: '✊', p: '✋', s: '✌️' };
+HG.rps = {
+  init(g) { g.picks = {}; g.stage = 'pick'; },
+  view(g, pid, role) {
+    const v = { stage: g.stage, mine: g.picks[pid] || null };
+    if (g.stage !== 'pick') v.opp = g.picks[role === 'a' ? g.b : g.a] || null;
+    return v;
+  },
+  msg(g, pid, m) {
+    if (m.k !== 'rps' || g.stage !== 'pick' || !isContestant(pid) || g.picks[pid] || !RPS[m.v]) return;
+    g.picks[pid] = m.v;
+    if (g.picks[g.a] && g.picks[g.b]) {
+      g.stage = 'show';
+      const a = g.picks[g.a], b = g.picks[g.b];
+      if (a === b) { commit(); const ok = roundOk(g, g.round); later(2600, () => { if (ok()) newRound(); }); }
+      else { const beats = { r: 's', p: 'r', s: 'p' }; finish(beats[a] === b ? g.a : g.b); }
+    } else commit();
+  },
+  build(root) {
+    const g = S.game;
+    root.append(html(`<div class="g-rps">${gameHead()}<div class="eyebrow center">Three ties — sudden death</div>
+      <div class="rps-duel">${[g.a, g.b].map(id => `<div class="rps-card" data-id="${esc(id)}"><div class="rc-name">${esc(nm(id))}</div><div class="rc-hand"></div><div class="rc-state"></div></div>`).join('<div class="duel-vs">vs</div>')}</div>
+      <div class="rps-note center"></div></div>`));
+    return () => {
+      const g = S.game, show = g.stage === 'show';
+      $$('.rps-card', root).forEach(el => {
+        const id = el.dataset.id, p = g.picks[id];
+        el.classList.toggle('locked', !!p); el.classList.toggle('shown', show); el.classList.toggle('win', g.winner === id);
+        $('.rc-hand', el).textContent = show ? RPS[p] : '?';
+        $('.rc-state', el).innerHTML = show ? '' : p ? `${LOCK} Locked in` : 'Choosing…';
+      });
+      $('.rps-note', root).textContent = show && !g.winner ? 'Tie! Go again…' : '';
+    };
+  },
+};
+
+// ───────────────────────── rendering ─────────────────────────
+const app = $('#app'), stage = $('#stage');
+let stageKey = null, stageCtl = null;
+
+function render() {
+  renderTop();
+  renderSide();
+  renderStage();
+  renderControls();
+  renderBanner();
+}
+
+function renderTop() {
+  const el = $('#conn-state');
+  if (!S || !el) return;
+  const n = S.players.filter(p => online(p.id)).length;
+  el.innerHTML = peerOpen
+    ? `<span class="live-dot"></span>Room <b>${esc(S.room)}</b><span class="muted">· ${n} phone${n === 1 ? '' : 's'} connected</span>`
+    : '<span class="live-dot off"></span><span class="muted">Connecting to relay…</span>';
+  $('#btn-undo').disabled = !history.length;
+}
+
+const sideEls = new Map();
+function renderSide() {
+  const show = !['lobby', 'shuffle'].includes(S.phase);
+  app.classList.toggle('no-side', !show);
+  if (!show) return;
+  const list = $('#side-list');
+  const ids = S.order.filter(id => P(id));
+  for (const [id, el] of sideEls) if (!ids.includes(id)) { el.remove(); sideEls.delete(id); }
+  const inSteal = S.steal && ['die', 'intro', 'countdown', 'game', 'result'].includes(S.phase);
+  ids.forEach((id, i) => {
+    let el = sideEls.get(id);
+    if (!el) {
+      el = html(`<div class="pcard"><div class="pc-inner"><div class="pc-face pc-back"><span>?</span></div><div class="pc-face pc-front"></div></div></div>`);
+      el.addEventListener('click', () => openEdit(id));
+      sideEls.set(id, el);
+    }
+    const p = P(id), g = giftOf(p);
+    const front = $('.pc-front', el);
+    const meta = g ? (isLocked(g) ? `<span class="pc-lock">${LOCK}</span>` : `${pips(2 - g.steals)}<span class="pc-left">${2 - g.steals}</span>`) : '';
+    const c = `<div class="pc-num">${i + 1}</div><div class="pc-body"><div class="pc-name">${esc(p.name)}${p.manual ? '' : `<span class="pc-dot ${online(id) ? 'on' : ''}"></span>`}</div>
+      <div class="pc-gift">${g ? esc(g.name) : '<span class="muted">No gift yet</span>'}</div></div><div class="pc-meta">${meta}</div>`;
+    if (front._c !== c) { front.innerHTML = c; front._c = c; }
+    el.classList.toggle('revealed', !!p.revealed);
+    el.classList.toggle('active', id === S.active && S.phase !== 'over' && !!p.revealed);
+    el.classList.toggle('locked', !!g && isLocked(g));
+    el.classList.toggle('fight', !!inSteal && (id === S.steal.stealer || id === S.steal.victim));
+    if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
+  });
+}
+
+function stageDef() {
+  const ph = S.phase;
+  switch (ph) {
+    case 'lobby': return { key: 'lobby', build: buildLobby };
+    case 'shuffle': return { key: 'shuffle', build: buildShuffle };
+    case 'reveal': return { key: 'reveal-' + S.revealPid, build: buildReveal };
+    case 'choose': return { key: `choose-${S.active}-${S.chain}`, build: buildChoose };
+    case 'record': return { key: 'record-' + S.active, build: buildRecord };
+    case 'opened': return { key: 'opened-' + S.lastGift, build: buildOpened };
+    case 'pick': return { key: 'pick-' + S.active, build: buildPick };
+    case 'die': return { key: `die-${S.steal.stealer}-${S.steal.victim}`, build: buildDie };
+    case 'intro': case 'countdown': return { key: 'intro-' + S.game.type, build: buildIntro };
+    case 'game': return { key: `game-${S.game.type}-${S.game.round}`, build: r => HG[S.game.type].build(r) };
+    case 'result': return { key: 'result', build: buildResult };
+    case 'over': return { key: 'over', build: buildOver };
+  }
+  return { key: 'none', build: () => {} };
+}
+function renderStage() {
+  const d = stageDef();
+  if (d.key !== stageKey) {
+    stageCtl && stageCtl.destroy && stageCtl.destroy();
+    stage.innerHTML = '';
+    stage.dataset.phase = S.phase;
+    stageKey = d.key;
+    const r = d.build(stage);
+    stageCtl = typeof r === 'function' ? { update: r } : (r || {});
+    stage.firstElementChild && stage.firstElementChild.classList.add('enter');
+  }
+  stageCtl.update && stageCtl.update();
+}
+
+function renderControls() {
+  const c = $('#controls');
+  let h = '';
+  if (S.game && ['intro', 'countdown', 'game'].includes(S.phase)) {
+    const g = S.game;
+    h = `<span class="ctl-label">Host overrides</span>
+      <button class="ghost sm" data-c="award" data-id="${esc(g.a)}">Award to ${esc(nm(g.a))}</button>
+      <button class="ghost sm" data-c="award" data-id="${esc(g.b)}">Award to ${esc(nm(g.b))}</button>
+      ${S.phase === 'game' ? '<button class="ghost sm" data-c="restart">Restart round</button>' : ''}
+      <button class="ghost sm" data-c="regame">Pick a different game</button>`;
+  }
+  if (c._h !== h) { c.innerHTML = h; c._h = h; }
+  c.classList.toggle('hidden', !h);
+}
+
+function renderBanner() {
+  const b = $('#banner');
+  const w = S.phase === 'game' && S.game && S.game.type !== 'reaction' && S.game.winner;
+  if (w) {
+    const h = `<div class="banner-in"><span class="bn-emoji">🏆</span><span>${esc(nm(w))} wins!</span></div>`;
+    if (b._h !== h) { b.innerHTML = h; b._h = h; }
+  }
+  b.classList.toggle('show', !!w);
+}
+
+// ── stage builders ──
+function joinUrl() { return new URL('join.html?r=' + S.room, location.href).href; }
+function qrSvg(url) {
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 8, margin: 0, scalable: true }); }
+  catch (e) { console.warn(e); return '<div class="muted">QR unavailable</div>'; }
+}
+
+function buildLobby(root) {
+  const url = joinUrl();
+  root.append(html(`<div class="lobby">
+    <div class="lobby-left">
+      <div class="eyebrow">Scan to join</div>
+      <h1 class="display">White<br>Elephant</h1>
+      <div class="qr-card">${qrSvg(url)}</div>
+      <div class="join-url">${esc(url.replace(/^https?:\/\//, ''))}</div>
+    </div>
+    <div class="lobby-right">
+      <div class="lobby-head"><h2>Players</h2><span class="count"></span></div>
+      <div class="player-chips"></div>
+      <form class="add-row"><input name="n" placeholder="Add someone without a phone" maxlength="24" autocomplete="off"><button class="ghost">Add</button></form>
+      <button class="primary xl start-btn">Everyone’s in — let’s go</button>
+    </div></div>`));
+  $('.add-row', root).addEventListener('submit', e => { e.preventDefault(); const i = e.target.n; addManual(i.value); i.value = ''; });
+  $('.start-btn', root).addEventListener('click', startGame);
+  $('.player-chips', root).addEventListener('click', e => { const x = e.target.closest('[data-rm]'); if (x) removePlayer(x.dataset.rm); });
+  return () => {
+    const chips = S.players.map(p => `<div class="chip ${p.manual || online(p.id) ? 'on' : 'off'}"><span class="dot"></span>${esc(p.name)}<button class="x" data-rm="${esc(p.id)}" title="Remove">×</button></div>`).join('')
+      || '<div class="empty muted">Waiting for players to scan the code…</div>';
+    const el = $('.player-chips', root);
+    if (el._h !== chips) { el.innerHTML = chips; el._h = chips; }
+    $('.count', root).textContent = S.players.length;
+    $('.start-btn', root).disabled = S.players.length < 2;
+  };
+}
+
+function buildShuffle(root) {
+  const n = S.players.length;
+  const wrap = html(`<div class="shuffle"><div class="eyebrow center">Shuffling the turn order</div><div class="deck"></div></div>`);
+  root.append(wrap);
+  const deck = $('.deck', wrap);
+  const cards = Array.from({ length: n }, (_, i) => {
+    const c = html('<div class="mini-card card-back"></div>');
+    c.style.transform = `translate(-50%,-50%) translate(${i}px, ${-i}px)`;
+    deck.append(c); return c;
+  });
+  let t = 0;
+  const iv = setInterval(() => {
+    t++;
+    const spread = Math.min(46, 900 / Math.max(n, 1));
+    cards.forEach((c, i) => {
+      if (t > 9) {
+        const k = i - (n - 1) / 2;
+        c.style.transform = `translate(-50%,-50%) translate(${k * spread}px, ${Math.abs(k) * 3}px) rotate(${k * 2.5}deg)`;
+        c.style.zIndex = i;
+      } else {
+        const x = (Math.random() - .5) * 620, y = (Math.random() - .5) * 240, r = (Math.random() - .5) * 60;
+        c.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px) rotate(${r}deg)`;
+        c.style.zIndex = Math.floor(Math.random() * n);
+      }
+    });
+  }, 360);
+  return { destroy() { clearInterval(iv); } };
+}
+
+function buildReveal(root) {
+  const p = P(S.revealPid); if (!p) return;
+  const idx = S.order.indexOf(p.id) + 1;
+  const first = !S.players.some(q => q.revealed && q.id !== p.id);
+  root.append(html(`<div class="reveal">
+    <div class="eyebrow center">${first ? 'Who goes first?' : `Who’s #${idx}?`}</div>
+    <div class="big-card"><div class="bc-inner">
+      <div class="bc-face bc-back card-back"><span>?</span></div>
+      <div class="bc-face bc-front"><div class="bc-num">#${idx}</div><div class="bc-name">${esc(p.name)}</div><div class="bc-sub">you’re up</div></div>
+    </div></div></div>`));
+  return () => { const q = P(S.revealPid); $('.big-card', root).classList.toggle('flipped', !!(q && q.revealed)); };
+}
+
+function buildChoose(root) {
+  const p = P(S.active);
+  root.append(html(`<div class="turn">
+    ${S.notice ? `<div class="notice">${esc(S.notice)}</div>` : ''}
+    <div class="eyebrow center">${S.chain ? 'Your gift was stolen — your turn' : 'Now playing'}</div>
+    <h1 class="display center">${esc(p.name)}</h1>
+    <div class="choice-row">
+      <button class="choice-btn open"><span class="cb-icon">🎁</span><span class="cb-t">Open a new gift</span></button>
+      <button class="choice-btn steal"><span class="cb-icon">😈</span><span class="cb-t">Steal a gift</span><span class="cb-sub"></span></button>
+    </div>
+    <div class="hint center">${esc(p.name)} can choose on their phone — or click here.</div></div>`));
+  $('.open', root).addEventListener('click', chooseOpen);
+  $('.steal', root).addEventListener('click', chooseSteal);
+  return () => {
+    const ok = anyStealable();
+    $('.steal', root).disabled = !ok;
+    $('.cb-sub', root).textContent = ok ? '' : 'Nothing left to steal';
+  };
+}
+
+function buildRecord(root) {
+  const p = P(S.active);
+  const usedFrom = new Set(S.gifts.map(g => g.from));
+  const opts = S.players.filter(q => !usedFrom.has(q.name)).map(q => `<option>${esc(q.name)}</option>`).join('');
+  root.append(html(`<div class="record">
+    ${S.notice ? `<div class="notice">${esc(S.notice)}</div>` : ''}
+    <div class="eyebrow center">${esc(p.name)} is opening a gift</div>
+    <h2 class="center">What did they get?</h2>
+    <form class="panel-form">
+      <label>Gift<input name="gift" maxlength="60" autocomplete="off" placeholder="e.g. Heated blanket" required></label>
+      <label>Brought by<select name="from"><option value="">Select who brought it…</option>${opts}<option value="__other">Someone else / not sure</option></select></label>
+      <div class="row"><button type="button" class="ghost back">Back</button><span class="grow"></span><button class="primary">Save gift</button></div>
+    </form></div>`));
+  const f = $('form', root);
+  setTimeout(() => f.gift.focus(), 60);
+  f.addEventListener('submit', e => { e.preventDefault(); const from = f.from.value === '__other' ? '' : f.from.value; saveGift(f.gift.value, from); });
+  $('.back', root).addEventListener('click', backToChoose);
+}
+
+function buildOpened(root) {
+  const g = G(S.lastGift); if (!g) return;
+  root.append(html(`<div class="opened"><div class="gift-burst">🎁</div>
+    <div class="eyebrow center">${esc(nm(S.active))} opened</div>
+    <h1 class="display center">${esc(g.name)}</h1>
+    <p class="sub center">${g.from ? `from ${esc(g.from)}` : 'from a mystery guest'}</p>
+    <button class="ghost next">Next player →</button></div>`));
+  $('.next', root).addEventListener('click', () => { if (S.phase === 'opened') nextReveal(); });
+}
+
+function buildPick(root) {
+  root.append(html(`<div class="pick">
+    <div class="eyebrow center">${esc(nm(S.active))} is stealing</div>
+    <h2 class="center">Steal from who?</h2>
+    <div class="gift-grid"></div>
+    <div class="center"><button class="ghost back">Back</button></div></div>`));
+  $('.gift-grid', root).addEventListener('click', e => { const b = e.target.closest('.gift-tile'); if (b && !b.disabled) pickVictim(b.dataset.id); });
+  $('.back', root).addEventListener('click', backToChoose);
+  return () => {
+    const h = stealTargets().map(q => {
+      const g = G(q.giftId), ok = canSteal(g), lk = isLocked(g), left = 2 - g.steals;
+      const meta = lk ? `${LOCK} Locked` : g.id === S.blocked ? 'Just stolen — can’t take it back' : `${pips(left)} ${left} swap${left === 1 ? '' : 's'} left`;
+      return `<button class="gift-tile ${lk ? 'locked' : ''}" data-id="${esc(q.id)}" ${ok ? '' : 'disabled'}>
+        <div class="gt-holder">${esc(q.name)}</div><div class="gt-gift">${esc(g.name)}</div><div class="gt-meta">${meta}</div></button>`;
+    }).join('');
+    const el = $('.gift-grid', root);
+    if (el._h !== h) { el.innerHTML = h; el._h = h; }
+  };
+}
+
+function buildDie(root) {
+  const st = S.steal, gift = G(st.gift);
+  const allowed = allowedGames();
+  root.append(html(`<div class="die-stage">
+    <div class="eyebrow center">${esc(nm(st.stealer))} is stealing <b class="hl">${esc(gift ? gift.name : '')}</b> from ${esc(nm(st.victim))}</div>
+    <h2 class="center die-title"></h2>
+    <div class="die-holder"></div>
+    <div class="die-actions"><button class="primary xl roll">Roll the die</button></div>
+    <div class="die-pick"><span class="muted">or pick:</span>${DIE_ORDER.map(k => `<button class="chip-btn" data-g="${k}" ${allowed.includes(k) ? '' : 'disabled title="Needs an audience"'}>${GAMES[k].icon} ${esc(GAMES[k].name)}</button>`).join('')}</div>
+  </div>`));
+  const die = WE.dieEl();
+  $('.die-holder', root).append(die);
+  WE.dieSet(die, 0, null);
+  $('.roll', root).addEventListener('click', rollDie);
+  $('.die-pick', root).addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b && !b.disabled && S.die.face == null) landDie(b.dataset.g); });
+  let last = -1;
+  return () => {
+    const d = S.die;
+    if (d.rollId !== last) { last = d.rollId; requestAnimationFrame(() => WE.dieSet(die, d.rollId, d.face)); }
+    const landed = d.face != null && !d.rolling;
+    const k = DIE_ORDER[d.face];
+    $('.die-title', root).innerHTML = d.rolling ? 'Rolling…' : landed ? `${GAMES[k].icon} ${esc(GAMES[k].name)}!` : `${esc(nm(st.stealer))}, roll the die!`;
+    $('.roll', root).disabled = d.rolling || d.face != null;
+    $('.die-pick', root).classList.toggle('hidden', d.face != null);
+  };
+}
+
+function buildIntro(root) {
+  const g = S.game, info = GAMES[g.type], gift = G(S.steal.gift);
+  root.append(html(`<div class="intro">
+    <div class="intro-icon">${info.icon}</div>
+    <h1 class="display center">${esc(info.name)}</h1>
+    <p class="sub center rules">${esc(info.rules)}</p>
+    <div class="versus">
+      <div class="vs-card"><div class="vs-role">Stealer</div><div class="vs-name">${esc(nm(g.a))}</div></div>
+      <div class="vs-mid">vs</div>
+      <div class="vs-card"><div class="vs-role">Defender</div><div class="vs-name">${esc(nm(g.b))}</div></div>
+    </div>
+    <div class="for">for <b>${esc(gift ? gift.name : '')}</b></div>
+    <button class="primary xl go">Start</button>
+    <div class="countdown"></div></div>`));
+  $('.go', root).addEventListener('click', beginGame);
+  return () => {
+    const cd = S.phase === 'countdown';
+    $('.go', root).classList.toggle('hidden', cd);
+    const c = $('.countdown', root);
+    c.classList.toggle('show', cd);
+    if (cd && c.textContent !== String(S.count)) { c.textContent = S.count; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+  };
+}
+
+function buildResult(root) {
+  const st = S.steal, w = S.result.winner, stole = w === st.stealer, g = G(st.gift);
+  const willLock = stole && g && g.steals + 1 >= 2;
+  root.append(html(`<div class="result">
+    <div class="trophy">${stole ? '😈' : '🛡️'}</div>
+    <div class="eyebrow center">${stole ? 'Steal successful' : 'Steal blocked'}</div>
+    <h1 class="display center">${esc(stole ? `${nm(st.stealer)} takes it!` : `${nm(st.victim)} keeps it!`)}</h1>
+    <p class="sub center">${esc(g ? g.name : '')}${willLock ? ` <span class="lock-note">${LOCK} now locked</span>` : stole && g ? ` · ${1 - g.steals} swap${1 - g.steals === 1 ? '' : 's'} left` : ''}</p>
+    <p class="sub center next-up">${stole ? `${esc(nm(st.victim))} goes next.` : `${esc(nm(st.stealer))} opens a new gift.`}</p>
+    <button class="primary xl cont">Continue</button></div>`));
+  $('.cont', root).addEventListener('click', continueResult);
+}
+
+function buildOver(root) {
+  root.append(html(`<div class="over">
+    <div class="eyebrow center">That’s a wrap</div>
+    <h1 class="display center">Happy holidays!</h1>
+    <div class="over-grid">${S.order.map(P).filter(Boolean).map(p => { const g = giftOf(p); return `
+      <div class="over-item ${g && isLocked(g) ? 'locked' : ''}"><div class="oi-name">${esc(p.name)}</div><div class="oi-gift">${g ? esc(g.name) : '—'}</div>${g && g.from ? `<div class="oi-from">from ${esc(g.from)}</div>` : ''}</div>`; }).join('')}
+    </div></div>`));
+  confetti(root);
+}
+
+function confetti(root) {
+  const layer = html('<div class="confetti"></div>');
+  const colors = ['#f0c56a', '#e5484d', '#3dd68c', '#6ea8fe', '#f3f2ef'];
+  for (let i = 0; i < 90; i++) {
+    const s = document.createElement('i');
+    s.style.left = Math.random() * 100 + '%';
+    s.style.background = colors[i % colors.length];
+    s.style.animationDelay = (Math.random() * 3) + 's';
+    s.style.animationDuration = (3 + Math.random() * 3) + 's';
+    s.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+    layer.append(s);
+  }
+  root.append(layer);
+}
+
+// ───────────────────────── modals / toast ─────────────────────────
+function modal(inner, onMount) {
+  const root = $('#modal-root');
+  root.innerHTML = '';
+  const m = html(`<div class="modal-bg"><div class="modal">${inner}</div></div>`);
+  m.addEventListener('mousedown', e => { if (e.target === m) closeModal(); });
+  root.append(m);
+  onMount && onMount(m);
+}
+const closeModal = () => { $('#modal-root').innerHTML = ''; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function openEdit(id) {
+  const p = P(id); if (!p) return;
+  if (!p.revealed) return toast('That player hasn’t been revealed yet.');
+  const g = giftOf(p);
+  modal(`<h3>Edit ${esc(p.name)}</h3><form class="edit-form">
+    <label>Name<input name="name" value="${esc(p.name)}" maxlength="24"></label>
+    ${g ? `<label>Gift<input name="gift" value="${esc(g.name)}" maxlength="60"></label>
+    <label>Brought by<input name="from" value="${esc(g.from)}" maxlength="30"></label>
+    <label>Swaps left<select name="left">${[2, 1, 0].map(n => `<option value="${n}" ${2 - g.steals === n ? 'selected' : ''}>${n === 0 ? '0 — locked' : n}</option>`).join('')}</select></label>` : '<p class="muted">No gift yet.</p>'}
+    <div class="row"><button type="button" class="danger rm">Remove</button><span class="grow"></span><button type="button" class="ghost cancel">Cancel</button><button class="primary">Save</button></div>
+  </form>`, m => {
+    const f = $('form', m);
+    $('.cancel', m).addEventListener('click', closeModal);
+    $('.rm', m).addEventListener('click', () => { if (confirm(`Remove ${p.name} from the game?`)) { removePlayer(id); closeModal(); } });
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      checkpoint();
+      const nn = f.name.value.trim().slice(0, 24); if (nn) p.name = uniqueName(nn, p.id);
+      if (g) { g.name = f.gift.value.trim().slice(0, 60) || g.name; g.from = f.from.value.trim().slice(0, 30); g.steals = 2 - Number(f.left.value); }
+      closeModal(); commit();
+    });
+  });
+}
+
+function openQr() {
+  const url = joinUrl();
+  modal(`<h3>Join the game</h3><div class="qr-card sm">${qrSvg(url)}</div><div class="join-url">${esc(url.replace(/^https?:\/\//, ''))}</div>
+    <form class="add-row"><input name="n" placeholder="Add someone without a phone" maxlength="24" autocomplete="off"><button class="ghost">Add</button></form>
+    <div class="row"><span class="grow"></span><button class="ghost close">Done</button></div>`, m => {
+    $('.close', m).addEventListener('click', closeModal);
+    $('form', m).addEventListener('submit', e => { e.preventDefault(); addManual(e.target.n.value); toast(`Added ${e.target.n.value}`); e.target.n.value = ''; });
+  });
+}
+
+let toastT;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ───────────────────────── boot ─────────────────────────
+function boot() {
+  WE.lockdown();
+  const saved = load();
+  S = (saved && saved.v === 1 && saved.room) ? saved : fresh(WE.roomCode());
+  if (!S.used) S.used = {};
+  resume();
+  $('#btn-qr').addEventListener('click', openQr);
+  $('#btn-undo').addEventListener('click', undo);
+  $('#btn-new').addEventListener('click', newGame);
+  $('#controls').addEventListener('click', e => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    if (b.dataset.c === 'award') award(b.dataset.id);
+    if (b.dataset.c === 'restart') restartRound();
+    if (b.dataset.c === 'regame') differentGame();
+  });
+  if (typeof Peer === 'undefined') toast('Could not load PeerJS — check the internet connection.');
+  else connectPeer();
+  commit();
+  // keep online indicators fresh
+  setInterval(() => { let changed = false; for (const [id, c] of conns) if (!c.open) { conns.delete(id); changed = true; } if (changed) commit(); }, 4000);
+}
+boot();
+
+// handy for debugging from the console
+window.__we = { get state() { return S; }, commit, nextReveal };
+})();

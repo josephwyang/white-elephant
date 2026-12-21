@@ -1,0 +1,98 @@
+// Shared helpers for the host (laptop) and player (phone) pages.
+window.WE = (() => {
+  'use strict';
+
+  const PEER_PREFIX = 'white-elephant-party-v1-';
+  const PEER_OPTS = { debug: 1 };
+
+  const GAMES = {
+    trivia:     { name: 'Trivia',       icon: '🧠', rules: 'Answer on your phone. First correct answer wins — one guess each.' },
+    unscramble: { name: 'Unscramble',   icon: '🔤', rules: 'Unscramble the word and type it in. First correct answer wins.' },
+    rebus:      { name: 'Rebus',        icon: '🧩', rules: 'What word or phrase is the picture hinting at? First correct answer wins.' },
+    memory:     { name: 'Memory Match', icon: '🃏', rules: 'Flip cards to find all 10 matching faces. First to clear the board wins.' },
+    feud:       { name: 'Feud',         icon: '📋', rules: 'Everyone answers the prompt. You get a point for every audience member who matches you.' },
+    reaction:   { name: 'Reaction',     icon: '⚡', rules: 'Watch your phone. Tap the instant it turns green. Tap early and you lose.' },
+    rps:        { name: 'Rock Paper Scissors', icon: '✊', rules: 'Three ties in a row. Settle it the old-fashioned way.' },
+  };
+  // Order of the die faces (front, right, back, left, top, bottom).
+  const DIE_ORDER = ['trivia', 'unscramble', 'rebus', 'memory', 'feud', 'reaction'];
+  const FACE_ROT = [[0, 0], [0, -90], [0, -180], [0, 90], [-90, 0], [90, 0]];
+
+  // Round yellow faces only — similar looking on purpose.
+  const FACES = ['😀','😃','😄','😁','😆','😅','😂','🙂','🙃','😉','😊','😇','😍','😋','😛','😜','😝','😐',
+    '😑','😶','😏','😒','🙄','😬','😌','😔','😪','😴','😕','😟','🙁','😮','😯','😲','😳','😦','😧','😨',
+    '😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','😤','😠','🤔','🤨','🥺','🤗','🤭'];
+
+  const LOCK = '<svg class="ico-lock" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>';
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const html = str => { const t = document.createElement('template'); t.innerHTML = str.trim(); return t.content.firstElementChild; };
+  const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rand = (n, alphabet) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => alphabet[b % alphabet.length]).join('');
+  const uid = (n = 10) => rand(n, 'abcdefghijklmnopqrstuvwxyz0123456789');
+  const roomCode = () => rand(5, 'BCDFGHJKLMNPQRSTVWXZ');
+  const pips = left => `<span class="pips">${[0, 1].map(i => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span>`;
+
+  // ── answer matching ──
+  const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, ' and ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const squash = s => norm(s).replace(/ /g, '');
+  const lev = (a, b) => {
+    if (a === b) return 0;
+    const m = a.length, n = b.length; if (!m || !n) return m || n;
+    let prev = Array.from({ length: n + 1 }, (_, i) => i);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[n];
+  };
+  const STOP = new Set(['a', 'an', 'the', 'some', 'my', 'your', 'of']);
+  const singular = w => (w.length > 4 && w.endsWith('ies')) ? w.slice(0, -3) + 'y'
+    : (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) ? w.slice(0, -1) : w;
+  const feudKey = s => norm(s).split(' ').filter(w => w && !STOP.has(w)).map(singular).join('');
+  const feudMatch = (x, y) => {
+    const a = feudKey(x), b = feudKey(y);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const L = Math.min(a.length, b.length);
+    const d = lev(a, b);
+    return (L >= 5 && d <= 1) || (L >= 9 && d <= 2);
+  };
+  const scramble = word => {
+    const up = String(word).toUpperCase();
+    for (let i = 0; i < 30; i++) {
+      const out = up.split(' ').map(w => shuffle([...w]).join('')).join(' ');
+      if (out !== up) return out;
+    }
+    return up.split('').reverse().join('');
+  };
+
+  // ── the die ──
+  function dieEl() {
+    const faces = DIE_ORDER.map((k, i) =>
+      `<div class="face f${i}"><span class="fi">${GAMES[k].icon}</span><span class="fn">${esc(GAMES[k].name)}</span></div>`).join('');
+    return html(`<div class="die-wrap"><div class="die">${faces}</div></div>`);
+  }
+  function dieSet(el, rollId, face) {
+    const cube = el.querySelector('.die');
+    if (face == null) { cube.style.transform = 'rotateX(-24deg) rotateY(36deg)'; return; }
+    const [fx, fy] = FACE_ROT[face];
+    const spin = 720 * (rollId || 1);
+    cube.style.transform = `rotateX(${spin + fx}deg) rotateY(${spin + fy}deg)`;
+  }
+
+  // ── no double-tap zoom / pinch / stray text selection ──
+  function lockdown() {
+    const editable = t => t && t.closest && t.closest('input, textarea, select, [contenteditable]');
+    document.addEventListener('dblclick', e => { if (!editable(e.target)) e.preventDefault(); }, { passive: false });
+    ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.addEventListener('selectstart', e => { if (!editable(e.target)) e.preventDefault(); });
+    document.addEventListener('contextmenu', e => { if (!editable(e.target)) e.preventDefault(); });
+  }
+
+  return { PEER_PREFIX, PEER_OPTS, GAMES, DIE_ORDER, FACES, LOCK, esc, html, shuffle, uid, roomCode, pips,
+    norm, squash, feudMatch, scramble, dieEl, dieSet, lockdown };
+})();

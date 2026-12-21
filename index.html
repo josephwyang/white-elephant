@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>White Elephant</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="host">
+  <div id="app" class="no-side">
+    <aside id="side">
+      <div class="side-head eyebrow">Turn order</div>
+      <div id="side-list"></div>
+    </aside>
+    <main id="main">
+      <header id="top">
+        <div class="brand"><span class="brand-mark">🎁</span>White Elephant</div>
+        <div id="conn-state"></div>
+        <div class="top-actions">
+          <button id="btn-qr" class="ghost sm">Join code</button>
+          <button id="btn-undo" class="ghost sm">Undo</button>
+          <button id="btn-new" class="ghost sm">New game</button>
+        </div>
+      </header>
+      <section id="stage"></section>
+      <div id="banner"></div>
+      <footer id="controls" class="hidden"></footer>
+    </main>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast"></div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/shared.js"></script>
+  <script src="js/host.js"></script>
+</body>
+</html>

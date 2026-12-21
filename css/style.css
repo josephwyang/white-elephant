@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797892635); mask-image: url(../assets/icons/gift-open.svg?v=1797892635); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797892702); mask-image: url(../assets/icons/gift-open.svg?v=1797892702); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -317,7 +317,9 @@ body.host { height: 100vh; overflow: hidden; }
 .race-answer { font-size: 34px; font-weight: 800; color: var(--green); min-height: 1.3em; margin-top: 18px; letter-spacing: .02em; }
 .race-answer.given-up { color: var(--text); }
 .race-hint { font: 700 clamp(26px, 3vw, 42px) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .18em; margin-top: 20px; min-height: 1.3em; color: var(--text); white-space: pre-wrap; }
-.dp-skip { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
+.duel-p { position: relative; }
+.duel-p.skipped { border-color: var(--accent); }
+.duel-p.skipped::before { content: 'skipped'; position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); color: var(--accent); font-weight: 700; font-size: 15px; }
 .p-hint { font: 700 22px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-align: center; min-height: 1.4em; white-space: pre-wrap; }
 .p-skip-wrap { display: flex; flex-direction: column; gap: 6px; margin-top: -4px; }
 .p-skip-wrap.invis { visibility: hidden; }

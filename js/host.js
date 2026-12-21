@@ -599,8 +599,8 @@ function raceGame(kind) {
           const last = (g.last || {})[id];
           const show = t => esc(kind === 'unscramble' ? t.toUpperCase() : t.toLowerCase());
           if (g.winner === id) return [id, last ? `✓ ${show(last)}` : '✓ solved it', 'good'];
-          const gaveUp = kind === 'rebus' && g.skip && g.skip[id] ? '<span class="dp-skip">skip</span>' : '';
-          return [id, (last ? show(last) : gaveUp ? '' : 'typing…') + gaveUp, last ? 'bad' : ''];
+          const gaveUp = kind === 'rebus' && g.skip && g.skip[id];
+          return [id, last ? show(last) : 'typing…', (last ? 'bad' : '') + (gaveUp ? ' skipped' : '')];
         }));
       };
     },

@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797894105); mask-image: url(../assets/icons/gift-open.svg?v=1797894105); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797894239); mask-image: url(../assets/icons/gift-open.svg?v=1797894239); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -231,7 +231,7 @@ body.host { height: 100vh; overflow: hidden; }
 .wheel .wt { font: 800 11px var(--font); letter-spacing: -.01em; }
 /* trivia green · unscramble purple · rebus orange · memory yellow · feud blue · reaction red */
 .wheel .wt0 { fill: #179a57; } .wheel .wt1 { fill: #7c3aed; } .wheel .wt2 { fill: #ea6a0a; }
-.wheel .wt3 { fill: #d4a100; } .wheel .wt4 { fill: #2f6fed; } .wheel .wt5 { fill: #dc2626; } .wheel .wt6 { fill: #fff; }
+.wheel .wt3 { fill: #d4a100; } .wheel .wt4 { fill: #2f6fed; } .wheel .wt5 { fill: #dc2626; } .wheel .wt6 { fill: #000; }
 .wheel .whub { fill: #2a2d35; stroke: #ececef; stroke-width: 2; }
 .wheel-pointer { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); width: 0; height: 0; z-index: 2;
   border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--text); filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }

@@ -270,8 +270,8 @@ function sReady(r, v) {
   r.append(html(`<div class="p-screen center"><div class="p-mid">
     <h1 class="p-title">${esc(info.name)}</h1>
     <p class="p-sub">${esc(info.rules)}</p><p class="p-role">${roleTxt}</p></div>
-    ${v.game.role === 'a' || v.game.role === 'b' ? '<button class="primary xl p-ready">ready</button>' : ''}
-    <p class="p-sub p-wait"></p>
+    <div class="p-ready-wrap">${v.game.role === 'a' || v.game.role === 'b' ? '<button class="primary xl p-ready">ready</button>' : ''}
+    <p class="p-sub p-wait"></p></div>
     <div class="p-count"></div></div>`));
   const btn = $('.p-ready', r);
   let sent = false;

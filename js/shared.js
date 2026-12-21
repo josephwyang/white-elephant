@@ -59,6 +59,14 @@ window.WE = (() => {
     const d = lev(a, b);
     return (L >= 5 && d <= 1) || (L >= 9 && d <= 2);
   };
+  // case- and space-insensitive, and forgiving of a small typo in longer answers
+  const nearly = (x, y) => {
+    const a = squash(x), b = squash(y);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const L = Math.min(a.length, b.length), d = lev(a, b);
+    return (L >= 6 && d <= 1) || (L >= 10 && d <= 2);
+  };
   const scramble = word => {
     const up = String(word).toUpperCase();
     for (let i = 0; i < 30; i++) {
@@ -102,5 +110,5 @@ window.WE = (() => {
   }
 
   return { PEER_PREFIX, PEER_OPTS, GAMES, DIE_ORDER, FACES, LOCK, esc, html, shuffle, uid, roomCode, pips,
-    norm, squash, feudMatch, scramble, WHEEL, SECTOR, wheelEl, wheelSet, lockdown };
+    norm, squash, nearly, feudMatch, scramble, WHEEL, SECTOR, wheelEl, wheelSet, lockdown };
 })();

@@ -544,7 +544,8 @@ function raceGame(kind) {
     msg(g, pid, m) {
       if (m.k !== 'guess' || g.winner || !isContestant(pid)) return;
       const guess = WE.squash(m.v);
-      if (guess && this.answers(g).some(a => WE.squash(a) === guess)) { finish(pid); return; }
+      const hit = a => kind === 'rebus' ? WE.nearly(a, m.v) : WE.squash(a) === guess;
+      if (guess && this.answers(g).some(hit)) { finish(pid); return; }
       g.wrong[pid] = (g.wrong[pid] || 0) + 1;
       commit();
     },

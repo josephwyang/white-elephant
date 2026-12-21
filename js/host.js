@@ -949,8 +949,8 @@ function buildChoose(root) {
     ${S.notice ? `<div class="notice">${esc(S.notice)}</div>` : ''}
     <h1 class="display center">${esc(p.name)}</h1>
     <div class="choice-row">
-      <button class="choice-btn open"><span class="cb-icon">🎁</span><span class="cb-t">Open</span></button>
-      <button class="choice-btn steal"><span class="cb-icon">😈</span><span class="cb-t">Steal</span><span class="cb-sub"></span></button>
+      <button class="choice-btn open"><span class="cb-t">Open</span></button>
+      <button class="choice-btn steal"><span class="cb-t">Steal</span><span class="cb-sub"></span></button>
     </div>
     </div>`));
   $('.open', root).addEventListener('click', chooseOpen);
@@ -982,7 +982,7 @@ function buildRecord(root) {
 
 function buildOpened(root) {
   const g = G(S.lastGift); if (!g) return;
-  root.append(html(`<div class="opened"><div class="gift-burst">🎁</div>
+  root.append(html(`<div class="opened">
     <div class="eyebrow center">${esc(nm(S.active))}</div>
     <h1 class="display center">${esc(g.name)}</h1>
     <p class="sub center">${g.from ? `from ${esc(g.from)}` : ''}</p>

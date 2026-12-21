@@ -142,7 +142,7 @@ const keepFocus = btn => btn && btn.addEventListener('pointerdown', e => e.preve
 
 function sJoinBuild(r) {
   r.append(html(`<div class="p-screen p-join">
-    <div class="p-mid"><div class="p-brand">🎁</div><h1 class="p-title">White Elephant</h1>
+    <div class="p-mid"><h1 class="p-title">White Elephant</h1>
     <form class="p-form">
       ${room ? '' : '<input name="room" placeholder="Room code" maxlength="5" autocapitalize="characters" autocomplete="off" required>'}
       <input name="nm" placeholder="Your name" maxlength="24" autocomplete="given-name" required value="${esc(name)}">
@@ -186,8 +186,8 @@ function sChoose(r, v) {
   r.append(html(`<div class="p-screen"><div class="p-mid">
     <h1 class="p-title">Your turn</h1><p class="p-notice"></p></div>
     <div class="p-actions">
-      <button class="primary xl open">🎁 Open a new gift</button>
-      <button class="ghost xl steal">😈 Steal a gift</button>
+      <button class="primary xl open">Open a new gift</button>
+      <button class="ghost xl steal">Steal a gift</button>
     </div></div>`));
   $('.open', r).addEventListener('click', e => { e.currentTarget.disabled = true; send({ t: 'open' }); });
   $('.steal', r).addEventListener('click', e => { e.currentTarget.disabled = true; send({ t: 'steal' }); });
@@ -199,7 +199,7 @@ function sChoose(r, v) {
 
 function sOpening(r) {
   r.append(html(`<div class="p-screen center"><div class="p-mid">
-    <div class="big-emoji wiggle">🎁</div><h1 class="p-title">Pick a gift</h1><p class="p-notice"></p></div></div>`));
+    <h1 class="p-title">Pick a gift</h1><p class="p-notice"></p></div></div>`));
   return v => { $('.p-notice', r).textContent = v.notice || ''; };
 }
 

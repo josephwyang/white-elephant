@@ -1,4 +1,4 @@
-# 🎁 White Elephant
+# White Elephant
 
 A party game for white elephant gift swaps. The laptop is the host and gets cast to the TV, and guests join by scanning a QR code with their phones.
 

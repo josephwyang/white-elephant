@@ -341,6 +341,7 @@ PG.trivia = (r, v) => {
       });
     }
     fb.textContent = !g.mine ? '' : g.mine.ok ? '✓ correct!' : g.stage === 'reveal' ? `✗ wrong${!g.choices && g.correct ? ` — it was “${g.correct}”` : ''}` : 'locked in';
+    fb.classList.toggle('bad', !!(g.mine && !g.mine.ok && g.stage === 'reveal'));
   };
 };
 
@@ -359,7 +360,8 @@ function racePG(kind) {
       if ((g.wrong || 0) > lastWrong) {
         lastWrong = g.wrong; f.a.value = '';
         f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
-        $('.p-feedback', r).textContent = 'wrong';
+        const fb = $('.p-feedback', r);
+        fb.textContent = 'wrong'; fb.classList.remove('wrong-fade'); void fb.offsetWidth; fb.classList.add('wrong-fade');
         buzz(80);
       }
       if (g.winner) f.a.disabled = true;

@@ -1142,7 +1142,7 @@ function buildIntro(root) {
     }
     const c = $('.countdown', root);
     c.classList.toggle('show', cd);
-    if (cd && c.textContent !== String(S.count)) { c.textContent = S.count; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+    if (cd && c.textContent !== String(S.count)) { c.innerHTML = `<span class="pop">${S.count}</span>`; }
   };
 }
 

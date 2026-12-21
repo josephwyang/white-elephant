@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797886941); mask-image: url(../assets/icons/gift-open.svg?v=1797886941); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797887204); mask-image: url(../assets/icons/gift-open.svg?v=1797887204); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -231,6 +231,7 @@ body.host { height: 100vh; overflow: hidden; }
 .countdown { position: absolute; inset: 0; display: none; place-items: center; font-size: 280px; font-weight: 800; letter-spacing: -.06em; color: var(--accent); background: rgba(11,12,15,.82); backdrop-filter: blur(6px); z-index: 5; }
 .countdown.show { display: grid; }
 .pop { animation: pop .5s var(--ease); }
+.countdown span { display: inline-block; }
 
 /* result */
 .trophy { font-size: 90px; animation: pop .6s var(--ease); }
@@ -454,6 +455,9 @@ body.player #app { display: block; height: auto; min-height: 100dvh; }
 .p-choice.picked { border-color: var(--accent); opacity: 1; }
 .p-choice.correct { border-color: var(--green); background: var(--green-bg); opacity: 1; }
 .p-feedback { font-size: 18px; font-weight: 700; color: var(--accent); min-height: 1.3em; text-align: center; }
+.p-feedback.bad { color: var(--red); }
+.p-feedback.wrong-fade { color: var(--red, #ef4444); animation: wrongfade 3.4s forwards; }
+@keyframes wrongfade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 .p-game .tiles { gap: 7px; margin: 10px 0; }
 .p-game .tile { width: 44px; font-size: 26px; border-radius: 11px; box-shadow: 0 4px 0 var(--line); }
 .p-game .rebus { padding: 10px; border-radius: 14px; }

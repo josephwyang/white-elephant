@@ -565,10 +565,10 @@ function raceGame(kind) {
         ${puzzle}<div class="race-answer center"></div><div class="duel"></div></div>`));
       return () => {
         const g = S.game;
-        $('.race-answer', root).textContent = g.winner ? (kind === 'unscramble' ? g.word.toUpperCase() : (g.rebus.answers || [])[0] || '') : '';
+        $('.race-answer', root).textContent = g.winner ? (kind === 'unscramble' ? g.word.toUpperCase() : String((g.rebus.answers || [])[0] || '').toLowerCase()) : '';
         $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
           const last = (g.last || {})[id];
-          const show = t => kind === 'unscramble' ? esc(t.toUpperCase()) : `“${esc(t)}”`;
+          const show = t => esc(kind === 'unscramble' ? t.toUpperCase() : t.toLowerCase());
           if (g.winner === id) return [id, last ? `✓ ${show(last)}` : '✓ solved it', 'good'];
           return [id, last ? show(last) : 'typing…', last ? 'bad' : ''];
         }));

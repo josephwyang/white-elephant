@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797888551); mask-image: url(../assets/icons/gift-open.svg?v=1797888551); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797888747); mask-image: url(../assets/icons/gift-open.svg?v=1797888747); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -448,7 +448,7 @@ body.player #app { display: block; height: auto; min-height: 100dvh; }
 .pg-memory { color: #f472b6; } .pg-feud { color: #a78bfa; } .pg-reaction { color: #fb923c; }
 .p-screen.choosing .wheel-wrap { --s: min(48vw, 200px); }
 .ready-icon { font-size: 72px; animation: pop .6s var(--ease); }
-.p-count { font-size: 64px; font-weight: 800; color: var(--accent); min-height: 80px; letter-spacing: -.04em; }
+.p-count { position: absolute; left: 0; right: 0; bottom: 22vh; text-align: center; font-size: 64px; font-weight: 800; color: var(--accent); letter-spacing: -.04em; pointer-events: none; }
 .p-count.pop { animation: pop .45s var(--ease); }
 .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line-2); border-top-color: var(--accent); animation: spin .8s linear infinite; margin-top: 40vh; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -506,5 +506,5 @@ body.player #app { display: block; height: auto; min-height: 100dvh; }
 .vs-card.is-ready { border-color: var(--green, #3dd68c); }
 .vs-card.is-ready .vs-ready { color: var(--green, #3dd68c); }
 .p-ready { width: 100%; }
-.p-ready-wrap { position: relative; width: 100%; }
+.p-ready-wrap { position: relative; width: 100%; margin-bottom: 96px; }
 .p-wait { position: absolute; left: 0; right: 0; top: 100%; margin: 14px 0 0; text-align: center; }

@@ -345,8 +345,8 @@ PG.trivia = (r, v) => {
     if (!g.choices && g.winner) { const i = $('input', r); if (i) i.disabled = true; }
     fb.textContent = g.mine && g.mine.ok ? '✓ correct!'
       : other ? `${other} got it first${!g.choices && g.correct ? ` — “${g.correct}”` : ''}`
-      : !g.mine ? '' : g.stage === 'reveal' ? `✗ wrong${!g.choices && g.correct ? ` — it was “${g.correct}”` : ''} · new question…` : 'locked in';
-    fb.classList.toggle('bad', !!other || !!(g.mine && !g.mine.ok && g.stage === 'reveal'));
+      : !g.mine ? '' : g.stage === 'reveal' ? `✗ wrong${!g.choices && g.correct ? ` — it was “${g.correct}”` : ''} · new question…` : '✗ wrong';
+    fb.classList.toggle('bad', !!other || !!(g.mine && !g.mine.ok));
   };
 };
 

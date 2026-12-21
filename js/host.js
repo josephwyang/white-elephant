@@ -525,7 +525,7 @@ HG.trivia = {
       $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
         const a = g.ans[id];
         if (!a) return [id, rev ? '—' : 'thinking…', ''];
-        if (!rev) return [id, 'locked in', 'locked'];
+        if (!rev) return [id, '✗ wrong', 'bad'];
         return [id, a.ok ? '✓ got it first' : `✗ ${q.choices ? 'wrong' : esc(a.v)}`, a.ok ? 'good' : 'bad'];
       }));
     };

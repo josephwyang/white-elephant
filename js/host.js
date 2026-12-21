@@ -692,7 +692,7 @@ HG.feud = {
       <div class="feud-aud">${g.order.map(id => `<div class="fcard small" data-id="${esc(id)}">
         <div class="fc-name">${esc(nm(id))}</div><div class="fc-state"></div><div class="fc-answer"></div><div class="fc-match"></div></div>`).join('')
         || '<div class="muted">no audience connected.</div>'}</div>
-      <div class="feud-tally"></div></div>`));
+</div>`));
     const cycle = ['', 'a', 'b', 'ab'];
     $('.feud-aud', root).addEventListener('click', e => {
       const card = e.target.closest('.fcard'); const g = S.game;
@@ -740,16 +740,6 @@ HG.feud = {
         $('.feud-hint', root).textContent = g.stage === 'answer'
           ? `${HG.feud.parts(g).filter(id => g.ans[id] && g.ans[id].locked).length} / ${HG.feud.parts(g).length} locked in`
           : '';
-        const t = $('.feud-tally', root);
-        let th = '';
-        if (g.stage === 'tally' && !g.winner) {
-          if (sc.a !== sc.b) {
-            th = `<div class="tally-line">${esc(nm(g.a))} <b>${sc.a}</b> — <b>${sc.b}</b> ${esc(nm(g.b))}</div>`;
-          } else {
-            th = `<div class="tally-line">tied ${sc.a}–${sc.b}</div><div class="muted">${(g.ties || 0) + 1 >= 3 ? 'third tie — rock paper scissors next' : 'another round coming up…'}</div>`;
-          }
-        }
-        if (t._h !== th) { t.innerHTML = th; t._h = th; }
       },
     };
   },
@@ -972,7 +962,7 @@ function renderControls() {
 
 function renderBanner() {
   const b = $('#banner');
-  const w = S.phase === 'game' && S.game && !['reaction', 'trivia', 'rebus', 'unscramble', 'memory'].includes(S.game.type) && S.game.winner;
+  const w = S.phase === 'game' && S.game && !['reaction', 'trivia', 'rebus', 'unscramble', 'memory', 'feud'].includes(S.game.type) && S.game.winner;
   if (w) {
     const h = `<div class="banner-in"><span>${esc(nm(w))} won</span></div>`;
     if (b._h !== h) { b.innerHTML = h; b._h = h; }

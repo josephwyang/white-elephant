@@ -109,7 +109,7 @@ function render() {
   if (view.isActive && !wasActive) buzz([90, 60, 90]);
   wasActive = view.isActive;
   const w = $('#pwin');
-  const gw = view.phase === 'game' && view.game && view.game.winner && (view.game.role === 'a' || view.game.role === 'b') && !['reaction', 'trivia', 'rebus', 'unscramble', 'memory'].includes(view.game.type) ? view.game.winner : null;
+  const gw = view.phase === 'game' && view.game && view.game.winner && (view.game.role === 'a' || view.game.role === 'b') && !['reaction', 'trivia', 'rebus', 'unscramble', 'memory', 'feud'].includes(view.game.type) ? view.game.winner : null;
   if (gw) w.innerHTML = gw.you ? '<div><div class="big-emoji">🏆</div><div>you win!</div></div>' : `<div><div class="big-emoji">😬</div><div>${esc(gw.name)} wins</div></div>`;
   w.classList.toggle('show', !!gw);
 }
@@ -468,7 +468,9 @@ PG.feud = (r, v) => {
       if (g.mine && g.mine.locked && !locked) { locked = true; showLocked(g.mine.text); }
       if (g.stage !== 'answer') {
         deadline = 0; f.classList.add('hidden'); $('.p-timer', r).classList.add('hidden');
-        $('.p-feedback', r).textContent = 'watch the tv';
+        const w = v.game.winner, fb = $('.p-feedback', r);
+        fb.textContent = !w ? 'watch the tv' : w.you ? '✓ you won' : `${w.name} won`;
+        fb.classList.toggle('good', !!(w && w.you)); fb.classList.toggle('bad', !!(w && !w.you));
         if (!locked && g.mine && g.mine.text) { $('.p-locked', r).classList.remove('hidden'); $('.pl-ans', r).textContent = g.mine.text; }
       }
       tick();

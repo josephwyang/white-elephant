@@ -73,7 +73,9 @@ window.WE = (() => {
   function dieEl() {
     const faces = DIE_ORDER.map((k, i) =>
       `<div class="face f${i}"><span class="fn">${esc(GAMES[k].name)}</span></div>`).join('');
-    return html(`<div class="die-wrap"><div class="die">${faces}</div></div>`);
+    // three planes through the centre fill the gaps left by the rounded corners, so the cube reads as one solid piece
+    const core = '<div class="core c0"></div><div class="core c1"></div><div class="core c2"></div>';
+    return html(`<div class="die-wrap"><div class="die">${core}${faces}</div></div>`);
   }
   function dieSet(el, rollId, face) {
     const cube = el.querySelector('.die');

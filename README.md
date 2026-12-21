@@ -13,7 +13,7 @@ Everything is static, so it runs on GitHub Pages. Phones talk to the laptop dire
 2. Press **Everyone's in**. The cards shuffle, then each player is revealed one at a time as their turn comes up.
 3. On their turn, a player taps **Open a new gift** or **Steal a gift** on their phone (the host can also click it).
    - **Open:** the host types what the gift is and who brought it.
-   - **Steal:** the player picks someone. The stealer rolls the die to pick a mini-game, and the winner keeps the gift.
+   - **Steal:** the player picks someone. The stealer taps the die on their phone to roll for a mini-game, and the winner keeps the gift.
      - Stealer wins: the gift moves and its swap count goes up. The person who lost it takes the next turn and can't steal it straight back.
      - Defender wins: the stealer opens a new gift.
 4. A gift that has been stolen twice gets **locked** (red card, lock icon).
@@ -40,8 +40,8 @@ Undo, QR and Home sit in the top-right corner and appear when you hover there.
 
 Feud is left off the die when nobody else is connected to be the audience.
 
-## Tester
-Open **`/test.html`** to try mini-games with two phones. Both phones scan the QR code. Then press a game's button, or **Roll** to roll the die from a phone. The first phone to join steals a dummy gift from the second, and the two swap roles each run. After the result, **Continue** brings you back to the picker.
+## Arcade mode
+Open **`/arcade.html`** to play any mini-game with two phones. Both phones scan the QR code. Then press a game's button, or **Roll** to roll the die from a phone. The first phone to join steals a dummy gift from the second, and the two swap roles each run. After the result, **Continue** brings you back to the game buttons.
 
 ## Adding your own questions
 Edit **`js/content.js`**. It holds the trivia questions, unscramble words, rebus puzzles (put images in `assets/rebus/`) and feud prompts.

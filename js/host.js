@@ -331,7 +331,7 @@ function differentGame() {
   S.die = { rollId: (S.die && S.die.rollId) || 0, rolling: false, face: null };
   commit();
 }
-// Tester: the first two players play a steal for a dummy gift; roles alternate each run.
+// Arcade mode: the first two players play a steal for a dummy gift; roles alternate each run.
 function startTest(type) {
   if (S.phase !== 'lobby' || S.players.length < 2) return;
   clearTimers(); history = [];
@@ -918,7 +918,7 @@ function buildLobby(root) {
   const url = joinUrl();
   root.append(html(`<div class="lobby">
     <div class="lobby-left">
-      <h1 class="display">${S.test ? 'Tester' : 'White<br>Elephant'}</h1>
+      <h1 class="display">${S.test ? 'Arcade' : 'White<br>Elephant'}</h1>
       <div class="qr-card">${qrSvg(url)}</div>
       <div class="scan muted">Scan to join</div>
     </div>
@@ -1053,12 +1053,10 @@ function buildDie(root) {
     <div class="eyebrow center">${esc(nm(st.stealer))} is stealing <b class="hl">${esc(gift ? gift.name : '')}</b> from ${esc(nm(st.victim))}</div>
     <h2 class="center die-title"></h2>
     <div class="die-holder"></div>
-    <div class="die-actions"><button class="primary xl roll">Roll</button></div>
   </div>`));
   const die = WE.dieEl();
   $('.die-holder', root).append(die);
   WE.dieSet(die, 0, null);
-  $('.roll', root).addEventListener('click', rollDie);
   let last = -1;
   return () => {
     const d = S.die;
@@ -1066,7 +1064,6 @@ function buildDie(root) {
     const landed = d.face != null && !d.rolling;
     const k = DIE_ORDER[d.face];
     $('.die-title', root).innerHTML = d.rolling ? 'Rolling…' : landed ? `${esc(GAMES[k].name)}!` : '';
-    $('.roll', root).disabled = d.rolling || d.face != null;
   };
 }
 
@@ -1192,9 +1189,9 @@ function boot() {
   WE.lockdown();
   purgeExpired();
   const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '');
-  const isTest = new URLSearchParams(location.search).has('test');
+  const isTest = new URLSearchParams(location.search).has('arcade');
   if (!room) {
-    if (isTest) { location.replace('?test=1&room=' + WE.roomCode()); return; }
+    if (isTest) { location.replace('?arcade=1&room=' + WE.roomCode()); return; }
     showHome(); return;
   }
   S = load(room) || fresh(room);

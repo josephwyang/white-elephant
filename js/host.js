@@ -973,6 +973,7 @@ function renderSide() {
     el.classList.toggle('revealed', !!p.revealed);
     el.classList.toggle('active', id === S.active && S.phase !== 'over' && !!p.revealed);
     el.classList.toggle('locked', lockedNow);
+    el.classList.toggle('has-gift', !!giftOf(P(id)));
     el.classList.toggle('fight', !!inSteal && (id === S.steal.stealer || id === S.steal.victim));
     if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
   });
@@ -1272,25 +1273,33 @@ function modal(inner, onMount) {
 const closeModal = () => { $('#modal-root').innerHTML = ''; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
+// clicking a player card edits the gift they hold (cards without a gift do nothing)
 function openEdit(id) {
-  const p = P(id); if (!p) return;
-  if (!p.revealed) return toast('that player hasn’t been revealed yet.');
-  const g = giftOf(p);
-  modal(`<h3>edit ${esc(p.name)}</h3><form class="edit-form">
-    <label>name<input name="name" value="${esc(p.name)}" maxlength="24"></label>
-    ${g ? `<label>gift<input name="gift" value="${esc(g.name)}" maxlength="60" required></label>
+  const p = P(id), g = giftOf(p);
+  if (!p || !g) return;
+  const holderOpts = S.players.filter(q => q.revealed || q.id === id)
+    .map(q => `<option value="${esc(q.id)}" ${q.id === id ? 'selected' : ''}>${esc(q.name)}</option>`).join('');
+  modal(`<h3>${esc(g.name)}</h3><form class="edit-form">
+    <label>gift<input name="gift" value="${esc(g.name)}" maxlength="60" required></label>
     <label>brought by<select name="from" required><option value=""></option>${S.players.map(q => `<option value="${esc(q.id)}" ${giverOf(g) === q.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></label>
-    <label>swaps left<select name="left">${[2, 1, 0].map(n => `<option value="${n}" ${2 - g.steals === n ? 'selected' : ''}>${n === 0 ? '0 — locked' : n}</option>`).join('')}</select></label>` : '<p class="muted">no gift yet.</p>'}
-    <div class="row"><button type="button" class="danger rm">remove</button><span class="grow"></span><button type="button" class="ghost cancel">cancel</button><button class="primary">save</button></div>
+    <label>owned by<select name="holder" required>${holderOpts}</select></label>
+    <label>swaps left<select name="left">${[2, 1, 0].map(n => `<option value="${n}" ${2 - g.steals === n ? 'selected' : ''}>${n === 0 ? '0 — locked' : n}</option>`).join('')}</select></label>
+    <div class="row"><span class="grow"></span><button type="button" class="ghost cancel">cancel</button><button class="primary">save</button></div>
   </form>`, m => {
     const f = $('form', m);
     $('.cancel', m).addEventListener('click', closeModal);
-    $('.rm', m).addEventListener('click', () => { if (confirm(`remove ${p.name} from the game?`)) { removePlayer(id); closeModal(); } });
     f.addEventListener('submit', e => {
       e.preventDefault();
       checkpoint();
-      const nn = f.name.value.trim().slice(0, 24); if (nn) p.name = uniqueName(nn, p.id);
-      if (g) { g.name = f.gift.value.trim().slice(0, 60) || g.name; g.fromId = f.from.value || null; g.from = g.fromId ? nm(g.fromId) : ''; g.steals = 2 - Number(f.left.value); }
+      g.name = f.gift.value.trim().slice(0, 60) || g.name;
+      g.fromId = f.from.value || null; g.from = g.fromId ? nm(g.fromId) : '';
+      g.steals = 2 - Number(f.left.value);
+      const to = P(f.holder.value);
+      if (to && to.id !== p.id) {
+        // moving the gift: whatever the new owner held goes back to the old owner, so nobody holds two
+        const theirs = to.giftId;
+        to.giftId = g.id; p.giftId = theirs || null;
+      }
       closeModal(); commit();
     });
   });

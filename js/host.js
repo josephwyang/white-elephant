@@ -319,6 +319,11 @@ function markReady(pid) {
 }
 function beginGame() {
   if (S.phase !== 'intro') return;
+  countIn();
+}
+// 3-2-1 on the TV and phones, then a fresh round
+function countIn() {
+  clearTimers();
   S.phase = 'countdown'; S.count = 3; commit();
   later(1000, () => { S.count = 2; commit(); });
   later(2000, () => { S.count = 1; commit(); });
@@ -498,7 +503,7 @@ HG.trivia = {
     if (g.ans[g.a] && g.ans[g.b]) {
       g.stage = 'reveal'; commit();
       const ok2 = roundOk(g, g.round);
-      later(3800, () => { if (ok2()) newRound(); });
+      later(3500, () => { if (ok2()) countIn(); });
     } else commit();
   },
   build(root) {

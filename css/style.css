@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797887403); mask-image: url(../assets/icons/gift-open.svg?v=1797887403); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797888551); mask-image: url(../assets/icons/gift-open.svg?v=1797888551); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -88,16 +88,28 @@ body.host { height: 100vh; overflow: hidden; }
 .pc-num { font-size: clamp(10px, 22cqh, 13px); font-weight: 700; color: var(--dim); min-width: 1.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .pc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pc-name { font-weight: 700; font-size: clamp(12px, 24cqh, 20px); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 7px; }
-.pc-gift { font-size: clamp(11px, 19cqh, 16px); color: #c9c7c1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-gift { font-size: clamp(11px, 19cqh, 16px); color: #c9c7c1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pc-gname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pc-gmeta { flex: none; display: inline-flex; align-items: center; color: var(--muted); }
+.pc-gmeta .pc-lock { font-size: inherit; }
+.fx-swap { position: relative; display: inline-flex; align-items: center; }
+.fx-poof, .fx-arrive { transform-origin: left center; }
+.fx-poof { animation: poof .7s var(--ease) forwards; }
+.fx-arrive { animation: arrive .6s var(--ease) .6s both; }
+.fx-tick { animation: tick .5s var(--ease) 1.6s forwards; }
+.fx-swap .pips { animation: fadeout .3s 2s forwards; }
+.fx-lock { position: absolute; left: 0; opacity: 0; animation: lockin .4s var(--ease) 2.15s forwards; }
+@keyframes poof { 0% { opacity: 1; transform: scale(1); filter: blur(0); } 100% { opacity: 0; transform: scale(1.35); filter: blur(6px); } }
+@keyframes arrive { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes tick { 0% { transform: scale(1); } 40% { transform: scale(1.7); } 100% { transform: scale(1); background: transparent; border-color: currentColor; opacity: .5; } }
+@keyframes fadeout { to { opacity: 0; } }
+@keyframes lockin { 0% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: scale(1); } }
 .pc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); flex: none; }
 .pc-dot.on { background: var(--green); }
-.pc-meta { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 600; flex: none; }
-.pc-left { font-variant-numeric: tabular-nums; }
 .pc-lock { color: #fff; font-size: clamp(13px, 30cqh, 20px); display: flex; }
 @container (max-height: 50px) {
   .pc-body { flex-direction: row; align-items: baseline; gap: 10px; }
   .pc-name { flex: none; max-width: 50%; }
-  .pc-left { display: none; }
 }
 .pcard.active .pc-front { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 32px -6px rgba(240,197,106,.45); }
 .pcard.fight .pc-front { border-color: var(--accent); }
@@ -148,8 +160,9 @@ body.host { height: 100vh; overflow: hidden; }
 .test-pick { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 460px; }
 
 /* shuffle */
-.shuffle { display: flex; flex-direction: column; gap: 30px; height: 100%; }
-.deck { position: relative; flex: 1; min-height: 380px; }
+.shuffle { position: relative; height: 100%; }
+.shuffle > .eyebrow { position: absolute; top: 0; left: 0; right: 0; z-index: 1; }
+.deck { position: absolute; inset: 0; }
 .mini-card { position: absolute; left: 50%; top: 50%; width: 120px; height: 168px; border-radius: 14px; transition: transform .34s var(--ease); box-shadow: 0 12px 30px rgba(0,0,0,.45); }
 
 /* big reveal card */

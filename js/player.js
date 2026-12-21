@@ -109,7 +109,7 @@ function render() {
   if (view.isActive && !wasActive) buzz([90, 60, 90]);
   wasActive = view.isActive;
   const w = $('#pwin');
-  const gw = view.phase === 'game' && view.game && view.game.winner && (view.game.role === 'a' || view.game.role === 'b') && view.game.type !== 'reaction' ? view.game.winner : null;
+  const gw = view.phase === 'game' && view.game && view.game.winner && (view.game.role === 'a' || view.game.role === 'b') && !['reaction', 'trivia'].includes(view.game.type) ? view.game.winner : null;
   if (gw) w.innerHTML = gw.you ? '<div><div class="big-emoji">🏆</div><div>you win!</div></div>' : `<div><div class="big-emoji">😬</div><div>${esc(gw.name)} wins</div></div>`;
   w.classList.toggle('show', !!gw);
 }
@@ -132,7 +132,7 @@ function screenFor(v) {
 const giftCard = g => `<div class="mygift ${g && g.locked ? 'locked' : ''}">
   <div class="mg-label">your gift</div>
   <div class="mg-name">${g ? esc(g.name) : '<span class="muted">nothing yet</span>'}</div>
-  ${g ? `<div class="mg-meta">${g.from ? `from ${esc(g.from)} · ` : ''}${g.locked ? `${LOCK} locked` : `${pips(g.left)} ${g.left} swap${g.left === 1 ? '' : 's'} left`}</div>` : ''}</div>`;
+  ${g ? `<div class="mg-meta">${g.from ? `from ${esc(g.from)} · ` : ''}${g.locked ? `${LOCK} locked` : pips(g.left)}</div>` : ''}</div>`;
 const rebusHtml = it => !it ? '' : it.image
   ? `<div class="rebus"><img src="${esc(it.image)}" alt=""></div>`
   : `<div class="rebus text"><pre>${esc(it.text || '')}</pre></div>`;
@@ -216,7 +216,7 @@ function sPick(r) {
   return v => {
     const h = (v.options || []).map(o => `<button class="p-opt ${o.locked ? 'locked' : ''}" data-id="${esc(o.id)}" ${o.locked || o.blocked ? 'disabled' : ''}>
       <div class="po-name">${esc(o.name)}</div><div class="po-gift">${esc(o.gift)}</div>
-      <div class="po-meta">${o.locked ? `${LOCK} locked` : o.blocked ? 'just stolen' : `${pips(o.left)} ${o.left} swap${o.left === 1 ? '' : 's'} left`}</div></button>`).join('');
+      <div class="po-meta">${o.locked ? `${LOCK} locked` : o.blocked ? 'just stolen' : pips(o.left)}</div></button>`).join('');
     const el = $('.p-list', r);
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   };
@@ -340,8 +340,13 @@ PG.trivia = (r, v) => {
         b.classList.toggle('correct', g.correct === i);
       });
     }
-    fb.textContent = !g.mine ? '' : g.mine.ok ? '✓ correct!' : g.stage === 'reveal' ? `✗ wrong${!g.choices && g.correct ? ` — it was “${g.correct}”` : ''}` : 'locked in';
-    fb.classList.toggle('bad', !!(g.mine && !g.mine.ok && g.stage === 'reveal'));
+    const other = g.winner && !g.winner.you ? g.winner.name : '';
+    if (g.choices && g.winner) $$('.p-choice', r).forEach(b => { b.disabled = true; });
+    if (!g.choices && g.winner) { const i = $('input', r); if (i) i.disabled = true; }
+    fb.textContent = g.mine && g.mine.ok ? '✓ correct!'
+      : other ? `${other} got it first${!g.choices && g.correct ? ` — “${g.correct}”` : ''}`
+      : !g.mine ? '' : g.stage === 'reveal' ? `✗ wrong${!g.choices && g.correct ? ` — it was “${g.correct}”` : ''} · new question…` : 'locked in';
+    fb.classList.toggle('bad', !!other || !!(g.mine && !g.mine.ok && g.stage === 'reveal'));
   };
 };
 

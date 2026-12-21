@@ -250,7 +250,7 @@ function backToChoose() {
 function saveGift(name, fromId) {
   if (S.phase !== 'record') return;
   name = String(name || '').trim();
-  if (!name) return;
+  if (!name || !fromId) return;
   checkpoint();
   S.mustOpen = false;
   const g = { id: WE.uid(8), name: name.slice(0, 60), fromId: fromId || null, from: fromId ? nm(fromId) : '', steals: 0 };
@@ -336,17 +336,19 @@ function finish(wid) {
   if (!g || g.winner) return;
   g.winner = wid;
   commit();
-  later(2800, () => { if (S.game === g && g.winner === wid && S.phase === 'game') toResult(); });
+  later(3000, () => { if (S.game === g && g.winner === wid && S.phase === 'game') toResult(); });
 }
+// The winner has had their moment on screen; settle the steal and move on (no continue button).
 function toResult() {
   clearTimers();
   S.result = { winner: S.game.winner };
   S.phase = 'result';
-  commit();
+  continueResult();
 }
 function award(id) {
   if (!S.game || !['intro', 'countdown', 'game'].includes(S.phase)) return;
   clearTimers();
+  if (S.phase === 'game') { S.game.winner = null; finish(id); return; }
   S.game.winner = id;
   toResult();
 }
@@ -386,14 +388,14 @@ function endTest() {
 function continueResult() {
   if (S.phase !== 'result') return;
   if (S.test) return endTest();
-  checkpoint(); clearTimers();
+  clearTimers();
   const { stealer, victim, gift } = S.steal;
   const g = G(gift);
   if (S.result.winner === stealer) {
     const v = P(victim), s = P(stealer);
     if (v) v.giftId = null;
     if (s) s.giftId = gift;
-    if (g) g.steals++;
+    if (g) { S.moveFx = { gift, from: victim, to: stealer, left: 2 - g.steals, at: Date.now() }; g.steals++; }
     S.active = victim; S.blocked = gift; S.chain = true;
     S.notice = `${nm(victim)} lost ${g ? g.name : 'their gift'}`;
     S.phase = 'choose';
@@ -522,9 +524,9 @@ HG.trivia = {
       }
       $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
         const a = g.ans[id];
-        if (!a) return [id, 'thinking…', ''];
+        if (!a) return [id, rev ? '—' : 'thinking…', ''];
         if (!rev) return [id, 'locked in', 'locked'];
-        return [id, a.ok ? '✓ correct' : `✗ ${q.choices ? 'wrong' : esc(a.v)}`, a.ok ? 'good' : 'bad'];
+        return [id, a.ok ? '✓ got it first' : `✗ ${q.choices ? 'wrong' : esc(a.v)}`, a.ok ? 'good' : 'bad'];
       }));
     };
   },
@@ -790,7 +792,7 @@ HG.reaction = {
       const g = S.game;
       const panel = $('.rpanel', root);
       panel.className = 'rpanel ' + g.stage;
-      $('.rp-big', root).textContent = g.stage === 'done' && g.winner ? `🏆 ${nm(g.winner)} wins!` : ({ ready: 'ready…', set: 'set…', red: 'wait for green', green: 'GO!', done: 'dead heat!' }[g.stage] || '');
+      $('.rp-big', root).textContent = g.stage === 'done' && g.winner ? `${nm(g.winner)} won` : ({ ready: 'ready…', set: 'set…', red: 'wait for green', green: 'GO!', done: 'dead heat!' }[g.stage] || '');
       $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
         const r = g.res[id];
         if (r == null) return [id, g.stage === 'done' ? '—' : (g.stage === 'red' || g.stage === 'green') ? 'waiting…' : '', ''];
@@ -802,7 +804,7 @@ HG.reaction = {
   },
 };
 
-const RPS = { r: '✊', p: '✋', s: '✌️' };
+const RPS = { r: 'rock', p: 'paper', s: 'scissors' };
 HG.rps = {
   init(g) { g.picks = {}; g.stage = 'pick'; },
   view(g, pid, role) {
@@ -871,6 +873,9 @@ function renderTop() {
 }
 
 const sideEls = new Map();
+let fxTimer = null;
+// the gift's name with its swaps-left pips (or lock) right beside it
+const giftRow = (name, meta, raw) => `<span class="pc-gname">${esc(name)}</span><span class="pc-gmeta">${meta}</span>`;
 function renderSide() {
   const show = !['lobby', 'shuffle'].includes(S.phase);
   app.classList.toggle('no-side', !show);
@@ -879,6 +884,9 @@ function renderSide() {
   const ids = S.order.filter(id => P(id));
   for (const [id, el] of sideEls) if (!ids.includes(id)) { el.remove(); sideEls.delete(id); }
   const inSteal = S.steal && ['die', 'intro', 'countdown', 'game', 'result'].includes(S.phase);
+  const FX_MS = 2800, age = S.moveFx ? Date.now() - S.moveFx.at : Infinity;
+  const fx = age < FX_MS ? S.moveFx : null;
+  if (fx) { clearTimeout(fxTimer); fxTimer = setTimeout(renderSide, FX_MS - age + 20); }
   ids.forEach((id, i) => {
     let el = sideEls.get(id);
     if (!el) {
@@ -888,13 +896,21 @@ function renderSide() {
     }
     const p = P(id), g = giftOf(p);
     const front = $('.pc-front', el);
-    const meta = g ? (isLocked(g) ? `<span class="pc-lock">${LOCK}</span>` : `${pips(2 - g.steals)}<span class="pc-left">${2 - g.steals}</span>`) : '';
+    let gift = g ? giftRow(g.name, isLocked(g) ? `<span class="pc-lock">${LOCK}</span>` : pips(2 - g.steals)) : '';
+    let lockedNow = !!g && isLocked(g);
+    if (fx && id === fx.from && G(fx.gift)) gift = `<div class="pc-gift fx-poof">${giftRow(G(fx.gift).name, pips(fx.left), true)}</div>`;
+    if (fx && id === fx.to && g && g.id === fx.gift) {
+      const tick = `<span class="pips">${[0, 1].map(k => `<i class="${k < fx.left ? 'on' : ''} ${k === fx.left - 1 ? 'fx-tick' : ''}"></i>`).join('')}</span>`;
+      const meta = fx.left - 1 <= 0 ? `<span class="fx-swap">${tick}<span class="pc-lock fx-lock">${LOCK}</span></span>` : tick;
+      gift = `<div class="pc-gift fx-arrive">${giftRow(g.name, meta, true)}</div>`;
+      lockedNow = false;
+    }
     const c = `<div class="pc-num">${i + 1}</div><div class="pc-body"><div class="pc-name">${esc(p.name)}<span class="pc-dot ${online(id) ? 'on' : ''}"></span></div>
-      <div class="pc-gift">${g ? esc(g.name) : ''}</div></div><div class="pc-meta">${meta}</div>`;
+      ${gift && gift.startsWith('<div') ? gift : `<div class="pc-gift">${gift}</div>`}</div>`;
     if (front._c !== c) { front.innerHTML = c; front._c = c; }
     el.classList.toggle('revealed', !!p.revealed);
     el.classList.toggle('active', id === S.active && S.phase !== 'over' && !!p.revealed);
-    el.classList.toggle('locked', !!g && isLocked(g));
+    el.classList.toggle('locked', lockedNow);
     el.classList.toggle('fight', !!inSteal && (id === S.steal.stealer || id === S.steal.victim));
     if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
   });
@@ -948,9 +964,9 @@ function renderControls() {
 
 function renderBanner() {
   const b = $('#banner');
-  const w = S.phase === 'game' && S.game && S.game.type !== 'reaction' && S.game.winner;
+  const w = S.phase === 'game' && S.game && !['reaction', 'trivia'].includes(S.game.type) && S.game.winner;
   if (w) {
-    const h = `<div class="banner-in"><span class="bn-emoji">🏆</span><span>${esc(nm(w))} wins!</span></div>`;
+    const h = `<div class="banner-in"><span>${esc(nm(w))} won</span></div>`;
     if (b._h !== h) { b.innerHTML = h; b._h = h; }
   }
   b.classList.toggle('show', !!w);
@@ -1057,7 +1073,7 @@ function buildRecord(root) {
     <h2 class="center">${esc(p.name)}</h2>
     <form class="panel-form">
       <label>gift<input name="gift" maxlength="60" autocomplete="off" required></label>
-      <label>brought by<select name="from"><option value=""></option>${opts}</select></label>
+      <label>brought by<select name="from" required><option value=""></option>${opts}</select></label>
       <div class="row"><button type="button" class="ghost back">back</button><span class="grow"></span><button class="primary">save</button></div>
     </form></div>`));
   const f = $('form', root);
@@ -1087,7 +1103,7 @@ function buildPick(root) {
   return () => {
     const h = stealTargets().map(q => {
       const g = G(q.giftId), ok = canSteal(g), lk = isLocked(g), left = 2 - g.steals;
-      const meta = lk ? `${LOCK} locked` : g.id === S.blocked ? 'just stolen' : `${pips(left)} ${left} swap${left === 1 ? '' : 's'} left`;
+      const meta = lk ? `${LOCK} locked` : g.id === S.blocked ? 'just stolen' : pips(left);
       return `<button class="gift-tile ${lk ? 'locked' : ''}" data-id="${esc(q.id)}" ${ok ? '' : 'disabled'}>
         <div class="gt-holder">${esc(q.name)}</div><div class="gt-gift">${esc(g.name)}</div><div class="gt-meta">${meta}</div></button>`;
     }).join('');
@@ -1153,7 +1169,7 @@ function buildResult(root) {
   root.append(html(`<div class="result">
     <div class="trophy ${stole ? 'steal' : 'keep'}"><span class="ico ${stole ? 'ico-devil' : 'ico-gift'}"></span></div>
     <h1 class="display center">${esc(stole ? `${nm(st.stealer)} takes it!` : `${nm(st.victim)} keeps it!`)}</h1>
-    <p class="sub center">${esc(g ? g.name : '')}${willLock ? ` <span class="lock-note">${LOCK} now locked</span>` : stole && g ? ` · ${1 - g.steals} swap${1 - g.steals === 1 ? '' : 's'} left` : ''}</p>
+    <p class="sub center">${esc(g ? g.name : '')}${willLock ? ` <span class="lock-note">${LOCK} now locked</span>` : ''}</p>
     <button class="primary xl cont">continue</button></div>`));
   $('.cont', root).addEventListener('click', continueResult);
 }
@@ -1200,8 +1216,8 @@ function openEdit(id) {
   const g = giftOf(p);
   modal(`<h3>edit ${esc(p.name)}</h3><form class="edit-form">
     <label>name<input name="name" value="${esc(p.name)}" maxlength="24"></label>
-    ${g ? `<label>gift<input name="gift" value="${esc(g.name)}" maxlength="60"></label>
-    <label>brought by<select name="from"><option value=""></option>${S.players.map(q => `<option value="${esc(q.id)}" ${giverOf(g) === q.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></label>
+    ${g ? `<label>gift<input name="gift" value="${esc(g.name)}" maxlength="60" required></label>
+    <label>brought by<select name="from" required><option value=""></option>${S.players.map(q => `<option value="${esc(q.id)}" ${giverOf(g) === q.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></label>
     <label>swaps left<select name="left">${[2, 1, 0].map(n => `<option value="${n}" ${2 - g.steals === n ? 'selected' : ''}>${n === 0 ? '0 — locked' : n}</option>`).join('')}</select></label>` : '<p class="muted">no gift yet.</p>'}
     <div class="row"><button type="button" class="danger rm">remove</button><span class="grow"></span><button type="button" class="ghost cancel">cancel</button><button class="primary">save</button></div>
   </form>`, m => {

@@ -15,7 +15,8 @@ Everything is static, so it runs on GitHub Pages. Phones talk to the laptop dire
    - **Open:** the host types what the gift is and who brought it.
    - **Steal:** the player picks someone. The stealer taps the wheel on their phone to spin for a mini-game, and the winner keeps the gift. Landing on **Player's choice** lets the stealer pick any of the six games.
      - Both players tap **ready** on their phones, and the game starts once both have.
-     - Stealer wins: the gift moves and its swap count goes up. The person who lost it takes the next turn and can't steal it straight back.
+     - The winner's name shows for 3 seconds, then the game moves on by itself.
+     - Stealer wins: the gift moves to them (animated in the sidebar) and loses one swap. The person who lost it takes the next turn and can't steal it straight back.
      - Defender wins: the stealer opens a new gift.
 4. A gift that has been stolen twice gets **locked** (red card, lock icon).
 5. When the last player has a gift, the game is over.
@@ -42,7 +43,7 @@ Undo, QR and Home sit in the top-right corner and appear when you hover there.
 Family Feud is skipped on the wheel (and greyed out for Player's choice) when nobody else is connected to be the audience.
 
 ## Arcade mode
-Open **`/arcade.html`** to play any mini-game with two phones. Both phones scan the QR code. Then press a game's button, or **Spin** to spin the wheel from a phone. The first phone to join steals a dummy gift from the second, and the two swap roles each run. After the result, **Continue** brings you back to the game buttons.
+Open **`/arcade.html`** to play any mini-game with two phones. Both phones scan the QR code. Then press a game's button to jump straight into it, or **spin** to spin the wheel from a phone. The first phone to join steals a dummy gift from the second, and the two swap roles each run. A few seconds after someone wins, it goes back to the game buttons.
 
 ## Adding your own questions
 Edit **`js/content.js`**. It holds the trivia questions, unscramble words, rebus puzzles (put images in `assets/rebus/`) and feud prompts.

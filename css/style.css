@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797886814); mask-image: url(../assets/icons/gift-open.svg?v=1797886814); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797886861); mask-image: url(../assets/icons/gift-open.svg?v=1797886861); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -145,7 +145,7 @@ body.host { height: 100vh; overflow: hidden; }
 .chip:hover .x { opacity: 1; }
 .chip .x:hover { background: var(--panel-2); color: var(--text); }
 .start-btn { position: fixed; right: 40px; bottom: 36px; animation: pop .4s var(--ease); }
-.test-pick { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 60vw; }
+.test-pick { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 460px; }
 
 /* shuffle */
 .shuffle { display: flex; flex-direction: column; gap: 30px; height: 100%; }

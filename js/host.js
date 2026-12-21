@@ -545,10 +545,10 @@ function raceGame(kind) {
       if (kind === 'unscramble') { g.word = pick('unscramble') || 'secret'; g.scr = WE.scramble(g.word); }
       else {
         g.rebus = pick('rebus') || { text: 'NO REBUS', answers: ['none'] };
-        // hints every 2 s: blanks, then first letters, then the skip vote opens
+        // blanks at 5 s, first letters at 10 s, skip vote opens 2 s after that
         g.hint = 0; g.skip = {}; g.reveal = false;
         const ok = roundOk(g, g.round);
-        [1, 2, 3].forEach(n => later(n * 2000, () => { if (ok() && !g.winner && !g.reveal) { g.hint = n; commit(); } }));
+        [[1, 5000], [2, 10000], [3, 12000]].forEach(([n, ms]) => later(ms, () => { if (ok() && !g.winner && !g.reveal) { g.hint = n; commit(); } }));
       }
     },
     answers(g) { return kind === 'unscramble' ? [g.word] : (g.rebus.answers || []); },

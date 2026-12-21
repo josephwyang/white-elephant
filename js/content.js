@@ -7,9 +7,208 @@ window.CONTENT = {
   // Multiple choice: give `choices` and the index (0-based) of the right `answer`.
   // Free text:       give `answers` — a list of accepted answers (case, spaces and
   //                  punctuation are ignored when checking).
+  // 200 questions. The right answer is listed first; choices are shuffled each time a question is asked.
   trivia: [
-    { q: 'Placeholder: How many sides does a hexagon have?', choices: ['5', '6', '7', '8'], answer: 1 },
-    // { q: 'What is the capital of Australia?', answers: ['Canberra'] },
+    { q: "How many zeroes are in one trillion?", choices: ["12", "9", "15", "18"], answer: 0 }, // Math & numbers
+    { q: "What is the smallest prime number greater than 50?", choices: ["53", "51", "57", "59"], answer: 0 }, // Math & numbers
+    { q: "How many edges does a cube have?", choices: ["12", "6", "8", "16"], answer: 0 }, // Math & numbers
+    { q: "What do the interior angles of a hexagon add up to?", choices: ["720°", "360°", "540°", "900°"], answer: 0 }, // Math & numbers
+    { q: "What is 3/8 as a decimal?", choices: ["0.375", "0.385", "0.325", "0.625"], answer: 0 }, // Math & numbers
+    { q: "What number does the Roman numeral D represent?", choices: ["500", "50", "100", "1,000"], answer: 0 }, // Math & numbers
+    { q: "How many hours are in a week?", choices: ["168", "144", "156", "172"], answer: 0 }, // Math & numbers
+    { q: "How many sides does a dodecagon have?", choices: ["12", "10", "11", "20"], answer: 0 }, // Math & numbers
+    { q: "What do you call an angle greater than 180° but less than 360°?", choices: ["Reflex", "Obtuse", "Acute", "Straight"], answer: 0 }, // Math & numbers
+    { q: "What comes next: 1, 1, 2, 3, 5, 8, 13?", choices: ["21", "18", "20", "26"], answer: 0 }, // Math & numbers
+    { q: "What is the square root of 225?", choices: ["15", "13", "25", "35"], answer: 0 }, // Math & numbers
+    { q: "How many bones are in the typical adult human body?", choices: ["206", "186", "212", "270"], answer: 0 }, // Human body
+    { q: "Which organ produces insulin?", choices: ["Pancreas", "Liver", "Kidney", "Spleen"], answer: 0 }, // Human body
+    { q: "What is the body's largest internal organ?", choices: ["Liver", "Lungs", "Brain", "Stomach"], answer: 0 }, // Human body
+    { q: "Where is the smallest bone in the body?", choices: ["Ear", "Nose", "Pinky toe", "Wrist"], answer: 0 }, // Human body
+    { q: "What is the medical name for the kneecap?", choices: ["Patella", "Scapula", "Fibula", "Sternum"], answer: 0 }, // Human body
+    { q: "How many chromosomes does a typical human cell have?", choices: ["46", "23", "44", "48"], answer: 0 }, // Human body
+    { q: "Which blood type is the universal red cell donor?", choices: ["O negative", "O positive", "AB negative", "AB positive"], answer: 0 }, // Human body
+    { q: "How many teeth are in a full adult set, including wisdom teeth?", choices: ["32", "28", "30", "36"], answer: 0 }, // Human body
+    { q: "Which vitamin does your skin make from sunlight?", choices: ["Vitamin D", "Vitamin A", "Vitamin C", "Vitamin K"], answer: 0 }, // Human body
+    { q: "Which blood vessels carry blood away from the heart?", choices: ["Arteries", "Veins", "Capillaries", "Lymphatic vessels"], answer: 0 }, // Human body
+    { q: "How many hearts does an octopus have?", choices: ["3", "1", "2", "8"], answer: 0 }, // Animals
+    { q: "What is the only mammal capable of true flight?", choices: ["Bat", "Flying squirrel", "Sugar glider", "Colugo"], answer: 0 }, // Animals
+    { q: "What is a group of crows called?", choices: ["A murder", "A parliament", "A gaggle", "A pride"], answer: 0 }, // Animals
+    { q: "What is a baby kangaroo called?", choices: ["Joey", "Kit", "Cub", "Calf"], answer: 0 }, // Animals
+    { q: "How many legs does a lobster have, counting its claws?", choices: ["10", "6", "8", "12"], answer: 0 }, // Animals
+    { q: "What is the tallest land animal?", choices: ["Giraffe", "Elephant", "Ostrich", "Moose"], answer: 0 }, // Animals
+    { q: "Which sea creature has males that give birth?", choices: ["Seahorse", "Clownfish", "Dolphin", "Starfish"], answer: 0 }, // Animals
+    { q: "What is the largest species of big cat?", choices: ["Tiger", "Lion", "Jaguar", "Leopard"], answer: 0 }, // Animals
+    { q: "What do you call an animal that eats both plants and meat?", choices: ["Omnivore", "Herbivore", "Carnivore", "Insectivore"], answer: 0 }, // Animals
+    { q: "What is the most abundant gas in Earth's atmosphere?", choices: ["Nitrogen", "Oxygen", "Carbon dioxide", "Argon"], answer: 0 }, // Science & space
+    { q: "What is the hottest planet in the solar system?", choices: ["Venus", "Mercury", "Mars", "Jupiter"], answer: 0 }, // Science & space
+    { q: "Which element has the chemical symbol K?", choices: ["Potassium", "Krypton", "Calcium", "Phosphorus"], answer: 0 }, // Science & space
+    { q: "What is the pH of pure water at room temperature?", choices: ["7", "0", "5", "10"], answer: 0 }, // Science & space
+    { q: "At what temperature are Fahrenheit and Celsius equal?", choices: ["-40°", "0°", "-32°", "-100°"], answer: 0 }, // Science & space
+    { q: "What is dry ice made of?", choices: ["Carbon dioxide", "Nitrogen", "Oxygen", "Ammonia"], answer: 0 }, // Science & space
+    { q: "What are the three main types of rock?", choices: ["Igneous, sedimentary, metamorphic", "Igneous, volcanic, crystalline", "Sedimentary, granite, marble", "Metamorphic, mineral, magma"], answer: 0 }, // Science & space
+    { q: "Which planet rotates on its side?", choices: ["Uranus", "Saturn", "Neptune", "Mars"], answer: 0 }, // Science & space
+    { q: "Roughly how long does sunlight take to reach Earth?", choices: ["8 minutes", "8 seconds", "1 minute", "8 hours"], answer: 0 }, // Science & space
+    { q: "What is the unit of electrical resistance?", choices: ["Ohm", "Volt", "Watt", "Ampere"], answer: 0 }, // Science & space
+    { q: "What is the closest star to Earth?", choices: ["The Sun", "Proxima Centauri", "Sirius", "Polaris"], answer: 0 }, // Science & space
+    { q: "What is it called when a solid turns directly into a gas?", choices: ["Sublimation", "Evaporation", "Condensation", "Deposition"], answer: 0 }, // Science & space
+    { q: "Which subatomic particle has no electric charge?", choices: ["Neutron", "Proton", "Electron", "Positron"], answer: 0 }, // Science & space
+    { q: "What is molten rock called while it's still underground?", choices: ["Magma", "Lava", "Obsidian", "Basalt"], answer: 0 }, // Science & space
+    { q: "What is the capital of Australia?", choices: ["Canberra", "Sydney", "Melbourne", "Perth"], answer: 0 }, // Geography
+    { q: "What is the capital of Turkey?", choices: ["Ankara", "Istanbul", "Izmir", "Antalya"], answer: 0 }, // Geography
+    { q: "What is the capital of New Zealand?", choices: ["Wellington", "Auckland", "Christchurch", "Queenstown"], answer: 0 }, // Geography
+    { q: "What is the only US state with a one-syllable name?", choices: ["Maine", "Texas", "Utah", "Ohio"], answer: 0 }, // Geography
+    { q: "Which letter doesn't appear in any US state name?", choices: ["Q", "J", "X", "Z"], answer: 0 }, // Geography
+    { q: "Which Great Lake is entirely within the US?", choices: ["Michigan", "Superior", "Huron", "Erie"], answer: 0 }, // Geography
+    { q: "What is the only country with a non-rectangular national flag?", choices: ["Nepal", "Bhutan", "Switzerland", "Sri Lanka"], answer: 0 }, // Geography
+    { q: "How many official time zones does China have?", choices: ["1", "3", "4", "5"], answer: 0 }, // Geography
+    { q: "What is the smallest country in the world?", choices: ["Vatican City", "Monaco", "San Marino", "Liechtenstein"], answer: 0 }, // Geography
+    { q: "What is the largest country in Africa by area?", choices: ["Algeria", "DR Congo", "Sudan", "Egypt"], answer: 0 }, // Geography
+    { q: "Which two countries share Mount Everest?", choices: ["Nepal and China", "Nepal and India", "India and China", "Bhutan and Nepal"], answer: 0 }, // Geography
+    { q: "What is the largest desert in the world, hot or cold?", choices: ["Antarctica", "Sahara", "Gobi", "Arabian"], answer: 0 }, // Geography
+    { q: "Which US state has the longest coastline?", choices: ["Alaska", "Florida", "California", "Hawaii"], answer: 0 }, // Geography
+    { q: "Which country has the largest population in South America?", choices: ["Brazil", "Argentina", "Colombia", "Peru"], answer: 0 }, // Geography
+    { q: "What do you call a word that reads the same backward?", choices: ["Palindrome", "Anagram", "Acronym", "Homonym"], answer: 0 }, // Language
+    { q: "What do you call words like \"buzz\" and \"sizzle\"?", choices: ["Onomatopoeia", "Alliteration", "Hyperbole", "Oxymorons"], answer: 0 }, // Language
+    { q: "What do you call a comparison using \"like\" or \"as\"?", choices: ["Simile", "Metaphor", "Idiom", "Analogy"], answer: 0 }, // Language
+    { q: "RSVP comes from which language?", choices: ["French", "Latin", "Italian", "Spanish"], answer: 0 }, // Language
+    { q: "What do you call a sentence containing every letter of the alphabet?", choices: ["Pangram", "Anagram", "Palindrome", "Epigram"], answer: 0 }, // Language
+    { q: "Which spelling is correct?", choices: ["Accommodate", "Accomodate", "Acommodate", "Acomodate"], answer: 0 }, // Language
+    { q: "What does \"i.e.\" mean?", choices: ["That is", "For example", "And so on", "In addition"], answer: 0 }, // Language
+    { q: "What is the dot over a lowercase \"i\" called?", choices: ["Tittle", "Serif", "Umlaut", "Cedilla"], answer: 0 }, // Language
+    { q: "In \"She ran quickly,\" what part of speech is \"quickly\"?", choices: ["Adverb", "Adjective", "Verb", "Preposition"], answer: 0 }, // Language
+    { q: "What do you call words that sound alike but differ in meaning, like \"pair\" and \"pear\"?", choices: ["Homophones", "Synonyms", "Antonyms", "Acronyms"], answer: 0 }, // Language
+    { q: "How many teaspoons are in a tablespoon?", choices: ["3", "2", "4", "5"], answer: 0 }, // Food & drink
+    { q: "How many cups are in a US gallon?", choices: ["16", "8", "12", "20"], answer: 0 }, // Food & drink
+    { q: "What plant are tapioca pearls made from?", choices: ["Cassava", "Potato", "Rice", "Corn"], answer: 0 }, // Food & drink
+    { q: "What is the world's most expensive spice by weight?", choices: ["Saffron", "Vanilla", "Cardamom", "Cinnamon"], answer: 0 }, // Food & drink
+    { q: "Which nut is used to make marzipan?", choices: ["Almond", "Hazelnut", "Cashew", "Pistachio"], answer: 0 }, // Food & drink
+    { q: "What is the main ingredient in hummus?", choices: ["Chickpeas", "Lentils", "Fava beans", "Eggplant"], answer: 0 }, // Food & drink
+    { q: "What is most \"wasabi\" served in the US mainly made from?", choices: ["Horseradish", "Ginger", "Daikon radish", "Green chili"], answer: 0 }, // Food & drink
+    { q: "What compound makes chili peppers hot?", choices: ["Capsaicin", "Caffeine", "Menthol", "Gluten"], answer: 0 }, // Food & drink
+    { q: "What does \"al dente\" literally mean?", choices: ["To the tooth", "To the taste", "Not too soft", "From the pot"], answer: 0 }, // Food & drink
+    { q: "Which grain is sake made from?", choices: ["Rice", "Barley", "Wheat", "Millet"], answer: 0 }, // Food & drink
+    { q: "How many bits are in a byte?", choices: ["8", "4", "16", "10"], answer: 0 }, // Tech, business & law
+    { q: "What is binary 1010 in decimal?", choices: ["10", "5", "8", "12"], answer: 0 }, // Tech, business & law
+    { q: "What does PDF stand for?", choices: ["Portable Document Format", "Printable Document File", "Personal Data File", "Public Document Format"], answer: 0 }, // Tech, business & law
+    { q: "What does the \"HT\" in HTTP stand for?", choices: ["Hypertext", "High-tech", "Host transfer", "Hyperthread"], answer: 0 }, // Tech, business & law
+    { q: "What color is hex code #FFFFFF?", choices: ["White", "Black", "Red", "Gray"], answer: 0 }, // Tech, business & law
+    { q: "What does IPO stand for?", choices: ["Initial public offering", "Internal profit objective", "Investment portfolio option", "International purchase order"], answer: 0 }, // Tech, business & law
+    { q: "What describes a bear market?", choices: ["Falling prices", "Rising prices", "Flat prices", "No trading"], answer: 0 }, // Tech, business & law
+    { q: "What does ROI stand for?", choices: ["Return on investment", "Rate of inflation", "Risk of insolvency", "Revenue on income"], answer: 0 }, // Tech, business & law
+    { q: "How many seats are on the US Supreme Court?", choices: ["9", "7", "11", "12"], answer: 0 }, // Tech, business & law
+    { q: "What is a serious crime called, as opposed to a misdemeanor?", choices: ["Felony", "Tort", "Infraction", "Citation"], answer: 0 }, // Tech, business & law
+    { q: "How many keys are on a standard piano?", choices: ["88", "76", "84", "96"], answer: 0 }, // Games, sports & culture
+    { q: "How many strings does a violin have?", choices: ["4", "5", "6", "8"], answer: 0 }, // Games, sports & culture
+    { q: "What is a perfect score in bowling?", choices: ["300", "200", "250", "360"], answer: 0 }, // Games, sports & culture
+    { q: "How long is a marathon, to one decimal?", choices: ["26.2 miles", "24.2 miles", "25.6 miles", "28.2 miles"], answer: 0 }, // Games, sports & culture
+    { q: "What is one stroke under par called in golf?", choices: ["Birdie", "Bogey", "Eagle", "Albatross"], answer: 0 }, // Games, sports & culture
+    { q: "Which two letters are worth 10 points in English Scrabble?", choices: ["Q and Z", "X and Z", "J and Q", "J and X"], answer: 0 }, // Games, sports & culture
+    { q: "What do opposite sides of a standard die add up to?", choices: ["7", "6", "8", "9"], answer: 0 }, // Games, sports & culture
+    { q: "What is the first animal in the Chinese zodiac?", choices: ["Rat", "Dragon", "Ox", "Tiger"], answer: 0 }, // Games, sports & culture
+    { q: "How many members are in BTS?", choices: ["7", "5", "6", "8"], answer: 0 }, // Games, sports & culture
+    { q: "What does Charmander evolve into?", choices: ["Charmeleon", "Charizard", "Flareon", "Growlithe"], answer: 0 }, // Games, sports & culture
+    { q: "What is the coffee shop in Friends called?", choices: ["Central Perk", "Café Nervosa", "MacLaren's", "Monk's"], answer: 0 }, // Games, sports & culture
+    { q: "What are the four elements in Avatar: The Last Airbender?", choices: ["Water, earth, fire, air", "Water, wood, fire, metal", "Earth, fire, wind, lightning", "Water, ice, fire, stone"], answer: 0 }, // Games, sports & culture
+    { q: "How many zeroes are in one quadrillion?", choices: ["15", "12", "18", "21"], answer: 0 }, // Math & numbers
+    { q: "What is 2 to the 10th power?", choices: ["1,024", "512", "1,000", "2,048"], answer: 0 }, // Math & numbers
+    { q: "How many degrees is each interior angle of a regular pentagon?", choices: ["108°", "72°", "90°", "120°"], answer: 0 }, // Math & numbers
+    { q: "A $45 shirt is 20% off. What's the sale price?", choices: ["$36", "$25", "$34", "$38"], answer: 0 }, // Math & numbers
+    { q: "What is the least common multiple of 6 and 8?", choices: ["24", "12", "36", "48"], answer: 0 }, // Math & numbers
+    { q: "What is 5! (five factorial)?", choices: ["120", "25", "60", "720"], answer: 0 }, // Math & numbers
+    { q: "What are the odds of flipping two heads in a row?", choices: ["25%", "20%", "33%", "50%"], answer: 0 }, // Math & numbers
+    { q: "How many faces does a square pyramid have, counting its base?", choices: ["5", "4", "6", "8"], answer: 0 }, // Math & numbers
+    { q: "What number does the Roman numeral XC represent?", choices: ["90", "40", "110", "190"], answer: 0 }, // Math & numbers
+    { q: "How many seconds are in an hour?", choices: ["3,600", "360", "2,400", "6,000"], answer: 0 }, // Math & numbers
+    { q: "What is the median of 3, 9, 4, 1, 8?", choices: ["4", "3", "5", "8"], answer: 0 }, // Math & numbers
+    { q: "What is the longest bone in the body?", choices: ["Femur", "Tibia", "Humerus", "Spine"], answer: 0 }, // Human body
+    { q: "Which part of the brain mainly handles balance and coordination?", choices: ["Cerebellum", "Frontal lobe", "Hippocampus", "Hypothalamus"], answer: 0 }, // Human body
+    { q: "How many pairs of ribs do most people have?", choices: ["12", "10", "14", "16"], answer: 0 }, // Human body
+    { q: "What is the common name for the clavicle?", choices: ["Collarbone", "Shoulder blade", "Jawbone", "Tailbone"], answer: 0 }, // Human body
+    { q: "What is hypertension?", choices: ["High blood pressure", "High blood sugar", "Muscle tightness", "Rapid breathing"], answer: 0 }, // Human body
+    { q: "What is the medical name for the windpipe?", choices: ["Trachea", "Esophagus", "Larynx", "Aorta"], answer: 0 }, // Human body
+    { q: "Which part of the eye gives it its color?", choices: ["Iris", "Pupil", "Cornea", "Retina"], answer: 0 }, // Human body
+    { q: "Where in the lungs does oxygen pass into the blood?", choices: ["Alveoli", "Bronchi", "Diaphragm", "Pleura"], answer: 0 }, // Human body
+    { q: "Which organ produces bile?", choices: ["Liver", "Gallbladder", "Stomach", "Pancreas"], answer: 0 }, // Human body
+    { q: "Which blood component is best known for forming clots?", choices: ["Platelets", "Red blood cells", "White blood cells", "Hemoglobin"], answer: 0 }, // Human body
+    { q: "What is the fastest animal in a dive?", choices: ["Peregrine falcon", "Golden eagle", "Sailfish", "Barn swallow"], answer: 0 }, // Animals
+    { q: "What is a group of owls called?", choices: ["A parliament", "A murder", "A pack", "A gaggle"], answer: 0 }, // Animals
+    { q: "Which of these mammals lays eggs?", choices: ["Platypus", "Armadillo", "Pangolin", "Opossum"], answer: 0 }, // Animals
+    { q: "How many compartments does a cow's stomach have?", choices: ["4", "2", "3", "6"], answer: 0 }, // Animals
+    { q: "What is a baby swan called?", choices: ["Cygnet", "Gosling", "Duckling", "Eaglet"], answer: 0 }, // Animals
+    { q: "Which animal has fingerprints strikingly similar to a human's?", choices: ["Koala", "Raccoon", "Panda", "Sloth"], answer: 0 }, // Animals
+    { q: "What color is a polar bear's skin under its fur?", choices: ["Black", "White", "Pink", "Gray"], answer: 0 }, // Animals
+    { q: "Which bird is known for flying backward?", choices: ["Hummingbird", "Kingfisher", "Woodpecker", "Sparrow"], answer: 0 }, // Animals
+    { q: "What is a female fox called?", choices: ["Vixen", "Doe", "Sow", "Jenny"], answer: 0 }, // Animals
+    { q: "Which planet has the most known moons?", choices: ["Saturn", "Jupiter", "Uranus", "Neptune"], answer: 0 }, // Science & space
+    { q: "Which element has the chemical symbol Na?", choices: ["Sodium", "Nickel", "Nitrogen", "Neon"], answer: 0 }, // Science & space
+    { q: "What is the smallest planet in the solar system?", choices: ["Mercury", "Mars", "Venus", "Neptune"], answer: 0 }, // Science & space
+    { q: "What is the nearest large galaxy to the Milky Way?", choices: ["Andromeda", "Whirlpool", "Sombrero", "Pinwheel"], answer: 0 }, // Science & space
+    { q: "What is the SI unit of force?", choices: ["Newton", "Joule", "Pascal", "Watt"], answer: 0 }, // Science & space
+    { q: "What does the Mohs scale measure?", choices: ["Mineral hardness", "Earthquake strength", "Wind speed", "Acidity"], answer: 0 }, // Science & space
+    { q: "What is the chemical name for table salt?", choices: ["Sodium chloride", "Potassium chloride", "Sodium bicarbonate", "Calcium carbonate"], answer: 0 }, // Science & space
+    { q: "What does a mycologist study?", choices: ["Fungi", "Muscles", "Insects", "Myths"], answer: 0 }, // Science & space
+    { q: "At sea level, water boils at what temperature?", choices: ["212°F", "180°F", "200°F", "232°F"], answer: 0 }, // Science & space
+    { q: "Which metal is liquid at room temperature?", choices: ["Mercury", "Lead", "Tin", "Aluminum"], answer: 0 }, // Science & space
+    { q: "The main asteroid belt lies between which two planets?", choices: ["Mars and Jupiter", "Earth and Mars", "Jupiter and Saturn", "Venus and Earth"], answer: 0 }, // Science & space
+    { q: "Which color of visible light has the shortest wavelength?", choices: ["Violet", "Red", "Green", "Yellow"], answer: 0 }, // Science & space
+    { q: "What fraction does the prefix \"nano\" represent?", choices: ["One billionth", "One thousandth", "One millionth", "One trillionth"], answer: 0 }, // Science & space
+    { q: "What is the approximate acceleration due to gravity on Earth?", choices: ["9.8 m/s²", "6.7 m/s²", "8.9 m/s²", "12.4 m/s²"], answer: 0 }, // Science & space
+    { q: "What is the capital of Canada?", choices: ["Ottawa", "Toronto", "Montreal", "Vancouver"], answer: 0 }, // Geography
+    { q: "Which city serves as Switzerland's capital?", choices: ["Bern", "Zurich", "Geneva", "Basel"], answer: 0 }, // Geography
+    { q: "What is the capital of Brazil?", choices: ["Brasília", "Rio de Janeiro", "São Paulo", "Salvador"], answer: 0 }, // Geography
+    { q: "What is the capital of Vietnam?", choices: ["Hanoi", "Ho Chi Minh City", "Da Nang", "Hue"], answer: 0 }, // Geography
+    { q: "Which strait separates Spain from Morocco?", choices: ["Gibraltar", "Bosphorus", "Hormuz", "Malacca"], answer: 0 }, // Geography
+    { q: "Which country is home to Machu Picchu?", choices: ["Peru", "Bolivia", "Ecuador", "Chile"], answer: 0 }, // Geography
+    { q: "What is the deepest lake in the world?", choices: ["Lake Baikal", "Lake Superior", "Lake Tanganyika", "Caspian Sea"], answer: 0 }, // Geography
+    { q: "What are South America's two landlocked countries?", choices: ["Bolivia and Paraguay", "Bolivia and Uruguay", "Paraguay and Ecuador", "Peru and Bolivia"], answer: 0 }, // Geography
+    { q: "What is the currency of Thailand?", choices: ["Baht", "Dong", "Ringgit", "Rupiah"], answer: 0 }, // Geography
+    { q: "Which river runs through Paris?", choices: ["Seine", "Rhine", "Danube", "Loire"], answer: 0 }, // Geography
+    { q: "What is the smallest ocean?", choices: ["Arctic", "Indian", "Atlantic", "Southern"], answer: 0 }, // Geography
+    { q: "Which major city sits on two continents?", choices: ["Istanbul", "Athens", "Cairo", "Dubai"], answer: 0 }, // Geography
+    { q: "Which country is completely surrounded by South Africa?", choices: ["Lesotho", "Botswana", "Namibia", "Zimbabwe"], answer: 0 }, // Geography
+    { q: "Which country is home to Mount Kilimanjaro?", choices: ["Tanzania", "Kenya", "Ethiopia", "Uganda"], answer: 0 }, // Geography
+    { q: "\"Jumbo shrimp\" is an example of what?", choices: ["Oxymoron", "Simile", "Hyperbole", "Onomatopoeia"], answer: 0 }, // Language
+    { q: "Which spelling is correct?", choices: ["Occurrence", "Occurence", "Ocurrence", "Occurrance"], answer: 0 }, // Language
+    { q: "What do you call a blended word like \"brunch\"?", choices: ["Portmanteau", "Acronym", "Palindrome", "Homophone"], answer: 0 }, // Language
+    { q: "\"Peter Piper picked a peck\" is an example of what?", choices: ["Alliteration", "Metaphor", "Irony", "Personification"], answer: 0 }, // Language
+    { q: "What is the most commonly used letter in English?", choices: ["E", "A", "S", "T"], answer: 0 }, // Language
+    { q: "What does \"carpe diem\" mean?", choices: ["Seize the day", "Buyer beware", "Time flies", "Know thyself"], answer: 0 }, // Language
+    { q: "What does \"karaoke\" literally mean in Japanese?", choices: ["Empty orchestra", "Loud voice", "Singing box", "Borrowed song"], answer: 0 }, // Language
+    { q: "What is the singular of \"criteria\"?", choices: ["Criterion", "Criterium", "Criterius", "Criter"], answer: 0 }, // Language
+    { q: "In the NATO phonetic alphabet, what word stands for P?", choices: ["Papa", "Peter", "Pilot", "Polo"], answer: 0 }, // Language
+    { q: "How many syllables are in a traditional English-style haiku?", choices: ["17", "14", "15", "21"], answer: 0 }, // Language
+    { q: "What is tofu made from?", choices: ["Soybeans", "Chickpeas", "Rice", "Mung beans"], answer: 0 }, // Food & drink
+    { q: "What is a roux made from?", choices: ["Flour and fat", "Eggs and sugar", "Cream and wine", "Cornstarch and water"], answer: 0 }, // Food & drink
+    { q: "What plant is tequila made from?", choices: ["Agave", "Aloe", "Sugarcane", "Prickly pear"], answer: 0 }, // Food & drink
+    { q: "Which taste is known as savory, or the \"fifth taste\"?", choices: ["Umami", "Bitter", "Sour", "Salty"], answer: 0 }, // Food & drink
+    { q: "A prune is a dried version of which fruit?", choices: ["Plum", "Grape", "Fig", "Date"], answer: 0 }, // Food & drink
+    { q: "How many calories are in a gram of fat?", choices: ["9", "4", "7", "12"], answer: 0 }, // Food & drink
+    { q: "What is a sommelier an expert in?", choices: ["Wine", "Cheese", "Coffee", "Chocolate"], answer: 0 }, // Food & drink
+    { q: "What is kombucha?", choices: ["Fermented tea", "Fermented milk", "Pickled seaweed", "Sparkling juice"], answer: 0 }, // Food & drink
+    { q: "Which country does paella come from?", choices: ["Spain", "Italy", "Portugal", "Mexico"], answer: 0 }, // Food & drink
+    { q: "Which herb is the base of classic Genovese pesto?", choices: ["Basil", "Parsley", "Cilantro", "Oregano"], answer: 0 }, // Food & drink
+    { q: "What does a 404 error mean?", choices: ["Page not found", "Access forbidden", "Server crashed", "Request timed out"], answer: 0 }, // Tech, business & law
+    { q: "What does SEO stand for?", choices: ["Search engine optimization", "Sales enablement operations", "Site encryption option", "Social engagement outreach"], answer: 0 }, // Tech, business & law
+    { q: "What does KPI stand for?", choices: ["Key performance indicator", "Known profit index", "Key process integration", "Knowledge priority item"], answer: 0 }, // Tech, business & law
+    { q: "What does GIF stand for?", choices: ["Graphics Interchange Format", "General Image File", "Graphical Internet Frame", "Generated Image Format"], answer: 0 }, // Tech, business & law
+    { q: "What is the P/E ratio?", choices: ["Price to earnings", "Profit to expenses", "Principal to equity", "Performance to estimate"], answer: 0 }, // Tech, business & law
+    { q: "In a civil lawsuit, who is the plaintiff?", choices: ["The person suing", "The person being sued", "The judge", "The key witness"], answer: 0 }, // Tech, business & law
+    { q: "What does \"pro bono\" work usually mean?", choices: ["Work done for free", "Work done overnight", "Work paid on commission", "Work done in secret"], answer: 0 }, // Tech, business & law
+    { q: "Which US amendment protects freedom of speech?", choices: ["First", "Second", "Fourth", "Fifth"], answer: 0 }, // Tech, business & law
+    { q: "What does RAM stand for?", choices: ["Random access memory", "Rapid application module", "Read-all memory", "Remote access machine"], answer: 0 }, // Tech, business & law
+    { q: "What do you get when you subtract liabilities from assets?", choices: ["Equity", "Revenue", "Cash flow", "Gross margin"], answer: 0 }, // Tech, business & law
+    { q: "Which chess piece can jump over others?", choices: ["Knight", "Bishop", "Rook", "Queen"], answer: 0 }, // Games, sports & culture
+    { q: "How many players per side are on the court in indoor volleyball?", choices: ["6", "5", "7", "9"], answer: 0 }, // Games, sports & culture
+    { q: "What is the most expensive property in classic US Monopoly?", choices: ["Boardwalk", "Park Place", "Pennsylvania Avenue", "Marvin Gardens"], answer: 0 }, // Games, sports & culture
+    { q: "How many face cards are in a standard deck?", choices: ["12", "8", "13", "16"], answer: 0 }, // Games, sports & culture
+    { q: "How many goals make a hat trick?", choices: ["3", "2", "4", "5"], answer: 0 }, // Games, sports & culture
+    { q: "Who painted The Starry Night?", choices: ["Vincent van Gogh", "Claude Monet", "Pablo Picasso", "Salvador Dalí"], answer: 0 }, // Games, sports & culture
+    { q: "On the traditional color wheel, what is opposite blue?", choices: ["Orange", "Red", "Yellow", "Purple"], answer: 0 }, // Games, sports & culture
+    { q: "How many black keys are on a standard piano?", choices: ["36", "32", "40", "52"], answer: 0 }, // Games, sports & culture
+    { q: "What does \"love\" mean in a tennis score?", choices: ["Zero", "One", "Tied", "Match point"], answer: 0 }, // Games, sports & culture
+    { q: "Which Hogwarts house has a badger as its symbol?", choices: ["Hufflepuff", "Ravenclaw", "Slytherin", "Gryffindor"], answer: 0 }, // Games, sports & culture
+    { q: "What does Pikachu evolve into?", choices: ["Raichu", "Pichu", "Jolteon", "Electabuzz"], answer: 0 }, // Games, sports & culture
+    { q: "Which museum displays the Mona Lisa?", choices: ["The Louvre", "The Met", "The Uffizi", "The Prado"], answer: 0 }, // Games, sports & culture
   ],
 
   // UNSCRAMBLER — plain words or short phrases. They are scrambled automatically.

@@ -487,6 +487,13 @@ const HG = {};
 HG.trivia = {
   init(g) {
     g.q = pick('trivia') || { q: 'no trivia questions — add some in js/content.js', choices: ['ok'], answer: 0 };
+    if (g.q.choices && g.q.choices.length > 1) {
+      // shuffle the choices so the right one isn't always in the same spot
+      const right = g.q.choices[g.q.answer];
+      const ch = g.q.choices.slice();
+      for (let i = ch.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ch[i], ch[j]] = [ch[j], ch[i]]; }
+      g.q = { ...g.q, choices: ch, answer: ch.indexOf(right) };
+    }
     g.ans = {}; g.stage = 'ask';
   },
   view(g, pid, role) {

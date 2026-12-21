@@ -129,11 +129,13 @@ window.WE = (() => {
     });
     return hit;
   };
-  const feudSame = (x, y, groups) => {
+  // how strongly two answers match: 2 same answer / same listed group, 1 one inside the other, 0 different
+  const feudStrength = (x, y, groups) => {
     const gx = feudGroup(x, groups), gy = feudGroup(y, groups);
-    if (gx.length && gy.length) return gx.some(i => gy.includes(i));
-    return feudMatch(x, y);
+    if (gx.length && gy.length) return gx.some(i => gy.includes(i)) ? 2 : 0;
+    return feudScore(x, y);
   };
+  const feudSame = (x, y, groups) => feudStrength(x, y, groups) > 0;
   // case- and space-insensitive, and forgiving of a small typo in longer answers
   const nearly = (x, y) => {
     const a = squash(x), b = squash(y);
@@ -196,5 +198,5 @@ window.WE = (() => {
   }
 
   return { PEER_PREFIX, PEER_OPTS, GAMES, DIE_ORDER, FACES, LOCK, esc, html, shuffle, uid, roomCode, pips,
-    norm, squash, nearly, hintMask, feudMatch, feudScore, feudSame, scramble, WHEEL, SECTOR, wheelEl, wheelSet, lockdown };
+    norm, squash, nearly, hintMask, feudMatch, feudScore, feudSame, feudStrength, scramble, WHEEL, SECTOR, wheelEl, wheelSet, lockdown };
 })();

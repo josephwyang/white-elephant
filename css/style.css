@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797895570); mask-image: url(../assets/icons/gift-open.svg?v=1797895570); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797895649); mask-image: url(../assets/icons/gift-open.svg?v=1797895649); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -530,3 +530,5 @@ body.player #app { display: block; height: auto; min-height: 100dvh; }
 .p-ready { width: 100%; }
 .p-ready-wrap { position: relative; width: 100%; margin-bottom: 96px; }
 .p-wait { position: absolute; left: 0; right: 0; top: 100%; margin: 14px 0 0; text-align: center; }
+
+.feud-tie { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; color: var(--muted); font-weight: 600; }

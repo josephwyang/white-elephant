@@ -115,10 +115,11 @@ window.WE = (() => {
     const parts = WHEEL.map((k, i) => {
       const a0 = (i - .5) * SECTOR, a1 = (i + .5) * SECTOR;
       const lines = WHEEL_LABELS[k];
-      const text = lines.map((l, j) => `<tspan x="0" dy="${j === 0 ? (lines.length - 1) * -5.5 : 11}">${esc(l)}</tspan>`).join('');
+      // explicit baselines (11px lines, +3.9 ≈ half the x-height) so every browser centres the block on the sector's midline
+      const text = lines.map((l, j) => `<tspan x="0" y="${((j - (lines.length - 1) / 2) * 11 + 3.9).toFixed(1)}">${esc(l)}</tspan>`).join('');
       const d = `M0 0 L${pt(a0, 98)} A98 98 0 0 1 ${pt(a1, 98)} Z`;
       return `<path class="ws ws${i}" d="${d}"/>
-        <text class="wt wt${i}" transform="rotate(${i * SECTOR}) translate(0 -60) rotate(-90)" text-anchor="middle" dominant-baseline="central">${text}</text>`;
+        <text class="wt wt${i}" transform="rotate(${i * SECTOR}) translate(0 -60) rotate(-90)" text-anchor="middle">${text}</text>`;
     }).join('');
     return html(`<div class="wheel-wrap"><div class="wheel-pointer"></div>
       <svg class="wheel" viewBox="-100 -100 200 200"><defs><linearGradient id="we-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".3" stop-color="#d4a12a"/><stop offset=".5" stop-color="#ffe08a"/><stop offset=".72" stop-color="#b8841a"/><stop offset="1" stop-color="#f3cf6b"/></linearGradient></defs><circle r="99.5" class="wrim"/>${parts}<circle r="13" class="whub"/></svg></div>`);

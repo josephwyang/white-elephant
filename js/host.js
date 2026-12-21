@@ -8,7 +8,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 let S = null;                 // game state (persisted)
-let peer = null, peerGen = 0, peerOpen = false;
+let peer = null, peerGen = 0, peerOpen = false, everOpen = false;
 const conns = new Map();      // pid -> DataConnection
 let timers = [];
 let history = [];
@@ -779,7 +779,8 @@ function render() {
 function renderTop() {
   const el = $('#conn-state');
   if (!S || !el) return;
-  el.innerHTML = peerOpen ? '' : '<span class="live-dot off"></span>Reconnecting';
+  if (peerOpen) everOpen = true;
+  el.innerHTML = peerOpen ? '' : `<span class="live-dot off"></span>${everOpen ? 'Reconnecting' : 'Connecting'}`;
   el.classList.toggle('hidden', peerOpen);
   $('#btn-undo').disabled = !history.length;
 }
@@ -883,21 +884,18 @@ function buildLobby(root) {
     <div class="lobby-left">
       <h1 class="display">White<br>Elephant</h1>
       <div class="qr-card">${qrSvg(url)}</div>
+      <div class="scan muted">Scan to join</div>
     </div>
-    <div class="lobby-right">
-      <div class="lobby-head"><h2>Players</h2><span class="count"></span></div>
-      <div class="player-chips"></div>
-      <button class="primary xl start-btn">Start</button>
-    </div></div>`));
+    <div class="lobby-right"><div class="player-chips"></div></div>
+    <button class="primary xl start-btn">Everyone’s in</button></div>`));
   $('.start-btn', root).addEventListener('click', startGame);
   $('.player-chips', root).addEventListener('click', e => { const x = e.target.closest('[data-rm]'); if (x) removePlayer(x.dataset.rm); });
   return () => {
     const chips = S.players.map(p => `<div class="chip ${online(p.id) ? 'on' : 'off'}"><span class="dot"></span>${esc(p.name)}<button class="x" data-rm="${esc(p.id)}" title="Remove">×</button></div>`).join('')
-      || '<div class="empty muted">Scan to join</div>';
+      || '';
     const el = $('.player-chips', root);
     if (el._h !== chips) { el.innerHTML = chips; el._h = chips; }
-    $('.count', root).textContent = S.players.length;
-    $('.start-btn', root).disabled = S.players.length < 2;
+    $('.start-btn', root).classList.toggle('hidden', S.players.length < 2);
   };
 }
 

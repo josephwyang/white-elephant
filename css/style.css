@@ -116,21 +116,19 @@ body.host { height: 100vh; overflow: hidden; }
 /* lobby */
 .lobby { display: grid; grid-template-columns: auto 1fr; gap: clamp(40px, 6vw, 100px); align-items: center; }
 .lobby-left { display: flex; flex-direction: column; gap: 20px; }
+.scan { font-size: 18px; text-align: center; width: clamp(220px, 23vw, 340px); margin-top: -4px; }
 .qr-card { background: #fff; padding: 20px; border-radius: 22px; width: clamp(220px, 23vw, 340px); aspect-ratio: 1; }
 .qr-card svg { width: 100%; height: 100%; display: block; }
 .qr-card.sm { width: 260px; margin: 18px auto 10px; }
 .lobby-right { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.lobby-head { display: flex; align-items: baseline; gap: 14px; }
-.lobby-head .count { font-size: 28px; color: var(--dim); font-weight: 700; font-variant-numeric: tabular-nums; }
 .player-chips { display: flex; flex-wrap: wrap; gap: 10px; min-height: 120px; align-content: flex-start; max-height: 46vh; overflow: auto; }
-.player-chips .empty { padding: 24px 0; font-size: 18px; }
 .chip { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-weight: 600; font-size: 18px; }
 .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
 .chip.on .dot { background: var(--green); }
 .chip .x { width: 24px; height: 24px; border-radius: 50%; color: var(--dim); font-size: 18px; line-height: 1; opacity: 0; transition: opacity .15s; }
 .chip:hover .x { opacity: 1; }
 .chip .x:hover { background: var(--panel-2); color: var(--text); }
-.start-btn { align-self: flex-start; }
+.start-btn { position: fixed; right: 40px; bottom: 36px; animation: pop .4s var(--ease); }
 
 /* shuffle */
 .shuffle { display: flex; flex-direction: column; gap: 30px; height: 100%; }

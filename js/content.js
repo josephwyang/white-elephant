@@ -638,14 +638,107 @@ window.CONTENT = {
   ],
 
   // FEUD — prompts everyone answers. Ties play another round with a new prompt.
+  // 100 prompts. `same` lists answers that count as each other (e.g. couch = sofa) on top of the usual loose matching.
   feud: [
-    'Name something you find in a bathroom',
-    'Name something people do on New Year’s Eve',
-    'Name a popular Christmas movie',
-    'Name something you’d find in a junk drawer',
-    'Name something people re-gift',
-    'Name a food you’d see at a holiday party',
-    'Name something you hang on a Christmas tree',
-    'Name a reason you might be late to work',
+    { q: "Name something you'd find on a nightstand", same: [["lamp", "light"], ["phone", "charger"], ["water", "glass of water"]] }, // Around the house
+    { q: "Name something people lose around the house", same: [["keys"], ["phone"], ["remote", "tv remote"]] }, // Around the house
+    { q: "Name something you do right before bed", same: [["brush teeth"], ["scroll phone", "phone"], ["shower"]] }, // Around the house
+    { q: "Name something you do as soon as you wake up", same: [["check phone", "phone"], ["pee", "bathroom"], ["brush teeth"]] }, // Around the house
+    { q: "Name a chore people hate doing", same: [["dishes"], ["laundry"], ["cleaning the bathroom", "toilet"]] }, // Around the house
+    { q: "Name a piece of furniture", same: [["couch", "sofa"], ["chair"], ["table"]] }, // Around the house
+    { q: "Name something you keep in the freezer", same: [["ice", "ice cubes"], ["ice cream"], ["meat"]] }, // Around the house
+    { q: "Name something you plug in every day", same: [["phone", "charger"], ["laptop", "computer"], ["toaster"]] }, // Around the house
+    { q: "Name a reason you'd wake up in the middle of the night", same: [["pee", "bathroom"], ["nightmare", "bad dream"], ["noise"]] }, // Around the house
+    { q: "Name something in the kitchen that can hurt you", same: [["knife"], ["stove", "oven"], ["blender"]] }, // Around the house
+    { q: "Name a kitchen appliance", same: [["fridge", "refrigerator"], ["microwave"], ["oven", "stove"]] }, // Around the house
+    { q: "Name something you'd borrow from a neighbor", same: [["sugar"], ["eggs", "egg"], ["tools", "ladder"]] }, // Around the house
+    { q: "Name something you'd grab if your house were on fire", same: [["phone"], ["pet", "dog", "cat"], ["wallet"]] }, // Around the house
+    { q: "Name something that wakes you up in the morning", same: [["alarm", "phone"], ["sun", "sunlight"], ["pet", "dog", "cat"]] }, // Around the house
+    { q: "Name something people put in their coffee", same: [["milk", "cream", "creamer"], ["sugar"], ["ice"]] }, // Food & drink
+    { q: "Name a popular pizza topping", same: [["pepperoni"], ["cheese"], ["mushrooms", "mushroom"]] }, // Food & drink
+    { q: "Name something you dip in ketchup", same: [["fries", "french fries"], ["chicken nuggets", "nuggets"], ["hot dog"]] }, // Food & drink
+    { q: "Name something you eat with chopsticks", same: [["sushi"], ["noodles", "ramen"], ["rice"]] }, // Food & drink
+    { q: "Name something you eat with your hands", same: [["pizza"], ["burger", "hamburger"], ["wings", "chicken wings"]] }, // Food & drink
+    { q: "Name something you put on a burger", same: [["cheese"], ["lettuce"], ["ketchup"]] }, // Food & drink
+    { q: "Name something people eat at the movies", same: [["popcorn"], ["candy"], ["nachos"]] }, // Food & drink
+    { q: "Name something people eat when they're sick", same: [["soup", "chicken soup"], ["porridge", "congee", "juk"], ["crackers"]] }, // Food & drink
+    { q: "Name something people eat for breakfast", same: [["eggs", "egg"], ["cereal"], ["pancakes", "pancake"]] }, // Food & drink
+    { q: "Name something you'd put on toast", same: [["butter"], ["jam", "jelly"], ["avocado"]] }, // Food & drink
+    { q: "Name a food that makes your breath stink", same: [["garlic"], ["onion", "onions"], ["fish", "tuna"]] }, // Food & drink
+    { q: "Name a food that makes you fart", same: [["beans"], ["dairy", "milk", "cheese"], ["broccoli"]] }, // Food & drink
+    { q: "Name a food that's messy to eat", same: [["wings", "chicken wings"], ["ribs"], ["tacos", "taco"]] }, // Food & drink
+    { q: "Name a fast food chain", same: [["mcdonalds", "mcdonald's"], ["burger king"], ["wendys", "wendy's"]] }, // Food & drink
+    { q: "Name a liquor that gives people the worst hangover", same: [["tequila"], ["vodka"], ["whiskey"]] }, // Food & drink
+    { q: "Name a soda", same: [["coke", "coca-cola", "coca cola"], ["sprite"], ["pepsi"]] }, // Food & drink
+    { q: "Name a body part people get pierced", same: [["ear", "ears"], ["nose"], ["belly button", "navel"]] }, // Body
+    { q: "Name a body part that itches", same: [["back"], ["head", "scalp"], ["nose"]] }, // Body
+    { q: "Name a body part you have two of", same: [["eyes", "eye"], ["hands", "hand"], ["ears", "ear"]] }, // Body
+    { q: "Name a body part that hurts once you turn 30", same: [["back"], ["knee", "knees"], ["neck"]] }, // Body
+    { q: "Name a body part people are ticklish on", same: [["feet", "foot"], ["armpit", "armpits"], ["stomach", "belly"]] }, // Body
+    { q: "Name something that comes out of your body", same: [["poop", "shit"], ["pee", "urine"], ["blood"]] }, // Body
+    { q: "Name somewhere on the body that gets sweaty", same: [["armpits", "armpit", "pits"], ["back"], ["balls", "crotch"]] }, // Body
+    { q: "Name something people do to look more attractive", same: [["makeup"], ["work out", "gym", "exercise"], ["hair", "haircut"]] }, // Body
+    { q: "Name a body part people get cosmetic work on", same: [["nose"], ["boobs", "breasts"], ["lips"]] }, // Body
+    { q: "Name a noise your body makes", same: [["fart"], ["burp"], ["sneeze"]] }, // Body
+    { q: "Name an excuse for calling out of work", same: [["sick"], ["family emergency"], ["doctor", "appointment"]] }, // Work & money
+    { q: "Name an excuse for being late", same: [["traffic"], ["overslept", "alarm"], ["train", "subway"]] }, // Work & money
+    { q: "Name something people do when they should be working", same: [["scroll phone", "phone", "social media"], ["online shopping", "shopping"], ["nap", "sleep"]] }, // Work & money
+    { q: "Name something you'd find on an office desk", same: [["computer", "monitor", "laptop"], ["pen", "pens"], ["mug", "coffee"]] }, // Work & money
+    { q: "Name something people say on every Zoom call", same: [["you're on mute", "mute"], ["can you hear me"], ["can you see my screen"]] }, // Work & money
+    { q: "Name something people steal from work", same: [["pens", "pen"], ["snacks", "food"], ["toilet paper"]] }, // Work & money
+    { q: "Name a big tech company", same: [["google"], ["apple"], ["meta", "facebook"]] }, // Work & money
+    { q: "Name a reason people quit their job", same: [["bad boss", "boss"], ["money", "pay"], ["burnout", "stress"]] }, // Work & money
+    { q: "Name something you'd buy first if you won the lottery", same: [["house"], ["car"], ["vacation", "trip"]] }, // Work & money
+    { q: "Name something adults complain about paying", same: [["rent"], ["taxes"], ["bills", "utilities"]] }, // Work & money
+    { q: "Name a job kids say they want when they grow up", same: [["doctor"], ["astronaut"], ["firefighter"]] }, // Work & money
+    { q: "Name a profession people love to make jokes about", same: [["lawyer"], ["politician"], ["cop", "police"]] }, // Work & money
+    { q: "Name a classic first date activity", same: [["dinner"], ["coffee"], ["drinks", "bar"]] }, // Dating & relationships
+    { q: "Name something people lie about on a dating app", same: [["height"], ["age"], ["job"]] }, // Dating & relationships
+    { q: "Name something you'd notice first about a person", same: [["eyes"], ["smile", "teeth"], ["height"]] }, // Dating & relationships
+    { q: "Name a red flag on a first date", same: [["rude to waiter", "rude"], ["talks about ex", "ex"], ["late"]] }, // Dating & relationships
+    { q: "Name something couples fight about", same: [["money"], ["chores", "dishes"], ["kids"]] }, // Dating & relationships
+    { q: "Name a gift people give on Valentine's Day", same: [["flowers", "roses"], ["chocolate"], ["jewelry"]] }, // Dating & relationships
+    { q: "Name a reason people break up", same: [["cheating"], ["distance", "long distance"], ["money"]] }, // Dating & relationships
+    { q: "Name something people do after a breakup", same: [["cry"], ["drink"], ["haircut", "cut hair"]] }, // Dating & relationships
+    { q: "Name something a partner does in bed that keeps you awake", same: [["snore", "snoring"], ["steal blanket", "hog blanket"], ["move", "toss and turn"]] }, // Dating & relationships
+    { q: "Name something you'd hate to find in your partner's phone", same: [["nudes"], ["dating app", "tinder"], ["texts from ex", "ex"]] }, // Dating & relationships
+    { q: "Name a place people have had sex besides the bed", same: [["car"], ["shower"], ["couch", "sofa"]] }, // Dating & relationships
+    { q: "Name something people do to set the mood", same: [["music"], ["candles", "candle"], ["dim lights", "lights"]] }, // Dating & relationships
+    { q: "Name a romantic city", same: [["paris"], ["venice"], ["rome"]] }, // Dating & relationships
+    { q: "Name something your parents nag you about", same: [["marriage", "getting married"], ["kids", "grandkids"], ["job", "career"]] }, // Family & life
+    { q: "Name something parents tell their kids not to do", same: [["drugs"], ["talk to strangers", "strangers"], ["lie"]] }, // Family & life
+    { q: "Name something people do at a wedding", same: [["dance"], ["drink"], ["cry"]] }, // Family & life
+    { q: "Name something people cry at", same: [["movies", "movie"], ["funerals", "funeral"], ["weddings", "wedding"]] }, // Family & life
+    { q: "Name something you need a license for", same: [["driving", "car"], ["gun"], ["fishing"]] }, // Family & life
+    { q: "Name something people do on New Year's Eve", same: [["drink"], ["kiss"], ["watch the ball drop", "ball drop"]] }, // Family & life
+    { q: "Name a New Year's resolution everyone breaks", same: [["gym", "exercise", "work out"], ["diet", "lose weight"], ["drinking", "quit drinking"]] }, // Family & life
+    { q: "Name something you'd hate to forget on vacation", same: [["passport"], ["phone"], ["charger"]] }, // Family & life
+    { q: "Name something babies do all day", same: [["cry"], ["sleep"], ["poop"]] }, // Family & life
+    { q: "Name something people are scared of", same: [["spiders", "spider"], ["heights"], ["death"]] }, // Family & life
+    { q: "Name something you'd bring to the beach", same: [["towel"], ["sunscreen"], ["umbrella"]] }, // Out & about
+    { q: "Name something you'd find in a purse", same: [["wallet"], ["lipstick", "lip balm", "chapstick"], ["phone"]] }, // Out & about
+    { q: "Name a car brand", same: [["toyota"], ["honda"], ["bmw"]] }, // Out & about
+    { q: "Name something people do in the car while driving", same: [["sing"], ["text", "phone"], ["eat"]] }, // Out & about
+    { q: "Name something that annoys you on a plane", same: [["crying baby", "baby"], ["seat recliner", "reclining"], ["bad smell", "smell"]] }, // Out & about
+    { q: "Name a famous landmark", same: [["eiffel tower"], ["statue of liberty"], ["great wall", "great wall of china"]] }, // Out & about
+    { q: "Name something people take from a hotel", same: [["shampoo", "toiletries"], ["towel", "towels"], ["soap"]] }, // Out & about
+    { q: "Name something you'd see at a gym", same: [["weights", "dumbbells"], ["treadmill"], ["mirror", "mirrors"]] }, // Out & about
+    { q: "Name something you'd find at a playground", same: [["slide"], ["swings", "swing"], ["kids"]] }, // Out & about
+    { q: "Name something you wear only in winter", same: [["coat", "jacket"], ["gloves"], ["scarf"]] }, // Out & about
+    { q: "Name something you'd see at every birthday party", same: [["cake"], ["balloons", "balloon"], ["candles"]] }, // Out & about
+    { q: "Name something you'd bring to a house party", same: [["alcohol", "wine", "beer"], ["chips", "snacks"], ["dessert"]] }, // Out & about
+    { q: "Name something you'd take camping", same: [["tent"], ["sleeping bag"], ["flashlight"]] }, // Out & about
+    { q: "Name something people do when they're drunk", same: [["text ex", "drunk text"], ["dance"], ["throw up", "puke"]] }, // Party & random
+    { q: "Name something people do when nobody's watching", same: [["pick nose"], ["fart"], ["dance"]] }, // Party & random
+    { q: "Name a board game", same: [["monopoly"], ["chess"], ["scrabble"]] }, // Party & random
+    { q: "Name an animal people are afraid of", same: [["snake", "snakes"], ["shark", "sharks"], ["bear"]] }, // Party & random
+    { q: "Name a farm animal", same: [["cow"], ["pig"], ["chicken"]] }, // Party & random
+    { q: "Name a popular pet that isn't a cat or dog", same: [["fish"], ["hamster"], ["bird"]] }, // Party & random
+    { q: "Name something that comes in pairs", same: [["shoes"], ["socks"], ["earrings"]] }, // Party & random
+    { q: "Name something with a screen", same: [["phone"], ["tv", "television"], ["computer", "laptop"]] }, // Party & random
+    { q: "Name something Santa has", same: [["beard"], ["reindeer"], ["sleigh"]] }, // Party & random
+    { q: "Name something you'd find on a Christmas tree", same: [["ornaments", "ornament"], ["star"], ["lights"]] }, // Party & random
+    { q: "Name a card game", same: [["poker"], ["uno"], ["blackjack"]] }, // Party & random
+    { q: "Name a superhero", same: [["superman"], ["batman"], ["spider-man", "spiderman"]] }, // Party & random
   ],
 };

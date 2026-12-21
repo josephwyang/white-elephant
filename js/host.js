@@ -381,7 +381,7 @@ function startTest(type) {
   Object.assign(S, { order: S.players.map(p => p.id), active: a.id, blocked: null, chain: false, notice: '',
     steal: { stealer: a.id, victim: b.id, gift: 'test' }, die: { rollId: 0, rolling: false, face: null }, phase: 'die' });
   commit();
-  if (type) { startIntro(type); beginGame(); }
+  if (type) startIntro(type);
 }
 function endTest(rotate = true) {
   clearTimers(); history = [];

@@ -347,6 +347,7 @@ PG.trivia = (r, v) => {
       : other ? `${other} got it first${!g.choices && g.correct ? ` — “${g.correct}”` : ''}`
       : !g.mine ? '' : g.stage === 'reveal' ? `✗ wrong${!g.choices && g.correct ? ` — it was “${g.correct}”` : ''}` : '✗ wrong';
     fb.classList.toggle('bad', !!other || !!(g.mine && !g.mine.ok));
+    fb.classList.toggle('good', !!(g.mine && g.mine.ok));
   };
 };
 

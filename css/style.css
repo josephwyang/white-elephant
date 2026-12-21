@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797889543); mask-image: url(../assets/icons/gift-open.svg?v=1797889543); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797889643); mask-image: url(../assets/icons/gift-open.svg?v=1797889643); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -290,7 +290,7 @@ body.host { height: 100vh; overflow: hidden; }
 .duel-p.good .dp-state { color: var(--green); }
 .duel-p.bad .dp-state { color: var(--red); }
 .duel-p.locked .dp-state { color: var(--accent); }
-.duel-p.win { background: var(--accent-soft); border-color: var(--accent); }
+.duel-p.win { background: var(--green-bg); border-color: var(--green); }
 
 /* trivia */
 .g-trivia .q-text { margin-bottom: 34px; text-align: center; }
@@ -319,7 +319,7 @@ body.host { height: 100vh; overflow: hidden; }
 /* memory */
 .mboards { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 3vw, 56px); }
 .mboard { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 18px; transition: border-color .3s; }
-.mboard.won { border-color: var(--accent); background: var(--accent-soft); }
+.mboard.won { background: var(--green-bg); border-color: var(--green); }
 .mb-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
 .mb-name { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
 .mb-pairs { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -356,7 +356,7 @@ body.host { height: 100vh; overflow: hidden; }
 .fcard.big.shown .fc-answer { animation: pop .5s var(--ease); }
 .fc-score { position: absolute; right: 22px; top: 18px; font-size: 56px; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--text); }
 .fcard.big:not(.shown) .fc-score { color: var(--dim); }
-.fcard.win { border-color: var(--accent); background: var(--accent-soft); }
+.fcard.win { background: var(--green-bg); border-color: var(--green); }
 .feud-aud-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
 .feud-hint { font-size: 14px; }
 .feud-aud { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
@@ -388,7 +388,7 @@ body.host { height: 100vh; overflow: hidden; }
 .rps-card.shown .rc-hand { animation: pop .5s var(--ease); }
 .rc-state { color: var(--muted); font-weight: 600; }
 .rps-card.locked .rc-state { color: var(--accent); }
-.rps-card.win { border-color: var(--accent); background: var(--accent-soft); }
+.rps-card.win { background: var(--green-bg); border-color: var(--green); }
 .rps-note { font-size: 26px; font-weight: 700; color: var(--accent); margin-top: 22px; min-height: 1.3em; }
 
 /* modal + toast */

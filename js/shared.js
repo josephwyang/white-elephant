@@ -48,17 +48,36 @@ window.WE = (() => {
     return prev[n];
   };
   const STOP = new Set(['a', 'an', 'the', 'some', 'my', 'your', 'of']);
-  const singular = w => (w.length > 4 && w.endsWith('ies')) ? w.slice(0, -3) + 'y'
-    : (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) ? w.slice(0, -1) : w;
-  // drop filler words ("the toilet paper" = "toilet paper"), unless that leaves nothing ("a" = "a")
-  const feudKey = s => norm(s).split(' ').filter(w => w && !STOP.has(w)).map(singular).join('') || squash(s);
-  const feudMatch = (x, y) => {
-    const a = feudKey(x), b = feudKey(y);
-    if (!a || !b) return false;
+  const IRREGULAR = { feet: 'foot', teeth: 'tooth', geese: 'goose', mice: 'mouse', lice: 'louse', children: 'child',
+    men: 'man', women: 'woman', people: 'person', oxen: 'ox', dice: 'die', knives: 'knife', wives: 'wife', lives: 'life',
+    leaves: 'leaf', loaves: 'loaf', halves: 'half', shelves: 'shelf', wolves: 'wolf', calves: 'calf', elves: 'elf',
+    scarves: 'scarf', thieves: 'thief', cacti: 'cactus', fungi: 'fungus', octopi: 'octopus' };
+  // every plausible singular of a word (cookies → cookie/cooky, boxes → box, feet → foot)
+  const singulars = w => {
+    const out = new Set([w]);
+    if (IRREGULAR[w]) out.add(IRREGULAR[w]);
+    if (w.length > 4 && w.endsWith('ies')) { out.add(w.slice(0, -3) + 'y'); out.add(w.slice(0, -1)); }
+    if (w.length > 4 && w.endsWith('ves')) { out.add(w.slice(0, -3) + 'f'); out.add(w.slice(0, -3) + 'fe'); }
+    if (w.length > 3 && w.endsWith('es')) out.add(w.slice(0, -2));
+    if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) out.add(w.slice(0, -1));
+    return [...out];
+  };
+  // all keys for an answer: filler words dropped ("the toilet paper" = "toilet paper") unless that leaves nothing ("a" = "a")
+  const feudKeys = s => {
+    const words = norm(s).split(' ').filter(w => w && !STOP.has(w));
+    if (!words.length) return [squash(s)].filter(Boolean);
+    let keys = [''];
+    for (const w of words) { keys = keys.flatMap(k => singulars(w).map(v => k + v)); if (keys.length > 64) keys = keys.slice(0, 64); }
+    return keys;
+  };
+  const close = (a, b) => {
     if (a === b) return true;
-    const L = Math.min(a.length, b.length);
-    const d = lev(a, b);
+    const L = Math.min(a.length, b.length), d = lev(a, b);
     return (L >= 5 && d <= 1) || (L >= 9 && d <= 2);
+  };
+  const feudMatch = (x, y) => {
+    const A = feudKeys(x), B = feudKeys(y);
+    return A.some(a => B.some(b => close(a, b)));
   };
   // case- and space-insensitive, and forgiving of a small typo in longer answers
   const nearly = (x, y) => {

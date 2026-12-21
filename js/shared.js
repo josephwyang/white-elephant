@@ -50,7 +50,8 @@ window.WE = (() => {
   const STOP = new Set(['a', 'an', 'the', 'some', 'my', 'your', 'of']);
   const singular = w => (w.length > 4 && w.endsWith('ies')) ? w.slice(0, -3) + 'y'
     : (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) ? w.slice(0, -1) : w;
-  const feudKey = s => norm(s).split(' ').filter(w => w && !STOP.has(w)).map(singular).join('');
+  // drop filler words ("the toilet paper" = "toilet paper"), unless that leaves nothing ("a" = "a")
+  const feudKey = s => norm(s).split(' ').filter(w => w && !STOP.has(w)).map(singular).join('') || squash(s);
   const feudMatch = (x, y) => {
     const a = feudKey(x), b = feudKey(y);
     if (!a || !b) return false;

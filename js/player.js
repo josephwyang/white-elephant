@@ -24,14 +24,14 @@ const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} 
 // ───────────────────────── connection ─────────────────────────
 function netState(s) {
   const b = $('#net');
-  const txt = { connecting: 'Connecting…', lost: 'Reconnecting…', nohost: 'Can’t reach the TV — retrying…' }[s];
+  const txt = { connecting: 'connecting…', lost: 'reconnecting…', nohost: 'can’t reach the TV — retrying…' }[s];
   b.textContent = txt || '';
   b.classList.toggle('show', !!txt && !!view);
 }
 function connect() {
   if (removed || !room || !name) return;
   netState('connecting');
-  if (!view) setScreen('connecting', r => r.append(html(`<div class="p-screen center"><div class="spinner"></div><p class="p-sub conn-msg">Joining the game…</p></div>`)));
+  if (!view) setScreen('connecting', r => r.append(html(`<div class="p-screen center"><div class="spinner"></div><p class="p-sub conn-msg">joining the game…</p></div>`)));
   if (!peer || peer.destroyed || fails > 4) { fails = 0; makePeer(); return; }
   if (peer.disconnected) { try { peer.reconnect(); } catch { makePeer(); } return; }
   if (peer.open) openConn();
@@ -46,7 +46,7 @@ function makePeer() {
     console.warn('peer error', e.type);
     if (e.type === 'peer-unavailable') {
       netState('nohost');
-      const m = $('.conn-msg'); if (m) m.textContent = 'Can’t find that game. Is the TV screen open? Retrying…';
+      const m = $('.conn-msg'); if (m) m.textContent = 'can’t find that game. is the tv screen open? retrying…';
       scheduleRetry(3000);
     } else scheduleRetry(2500);
   });
@@ -85,7 +85,7 @@ function onData(m) {
     localStorage.removeItem(nameKey()); name = '';
     const c = conn; conn = null; try { c && c.close(); } catch {}
     setScreen('removed', r => {
-      r.append(html(`<div class="p-screen center"><div class="big-emoji">👋</div><h1 class="p-title">You were removed</h1><p class="p-sub">The host removed you from this game.</p><button class="primary xl again">Join again</button></div>`));
+      r.append(html(`<div class="p-screen center"><div class="big-emoji">👋</div><h1 class="p-title">you were removed</h1><p class="p-sub">the host removed you from this game.</p><button class="primary xl again">join again</button></div>`));
       $('.again', r).addEventListener('click', () => { removed = false; showJoin(); });
     });
   }
@@ -110,7 +110,7 @@ function render() {
   wasActive = view.isActive;
   const w = $('#pwin');
   const gw = view.phase === 'game' && view.game && view.game.winner && (view.game.role === 'a' || view.game.role === 'b') && view.game.type !== 'reaction' ? view.game.winner : null;
-  if (gw) w.innerHTML = gw.you ? '<div><div class="big-emoji">🏆</div><div>You win!</div></div>' : `<div><div class="big-emoji">😬</div><div>${esc(gw.name)} wins</div></div>`;
+  if (gw) w.innerHTML = gw.you ? '<div><div class="big-emoji">🏆</div><div>you win!</div></div>' : `<div><div class="big-emoji">😬</div><div>${esc(gw.name)} wins</div></div>`;
   w.classList.toggle('show', !!gw);
 }
 
@@ -130,9 +130,9 @@ function screenFor(v) {
 }
 
 const giftCard = g => `<div class="mygift ${g && g.locked ? 'locked' : ''}">
-  <div class="mg-label">Your gift</div>
-  <div class="mg-name">${g ? esc(g.name) : '<span class="muted">Nothing yet</span>'}</div>
-  ${g ? `<div class="mg-meta">${g.from ? `from ${esc(g.from)} · ` : ''}${g.locked ? `${LOCK} Locked` : `${pips(g.left)} ${g.left} swap${g.left === 1 ? '' : 's'} left`}</div>` : ''}</div>`;
+  <div class="mg-label">your gift</div>
+  <div class="mg-name">${g ? esc(g.name) : '<span class="muted">nothing yet</span>'}</div>
+  ${g ? `<div class="mg-meta">${g.from ? `from ${esc(g.from)} · ` : ''}${g.locked ? `${LOCK} locked` : `${pips(g.left)} ${g.left} swap${g.left === 1 ? '' : 's'} left`}</div>` : ''}</div>`;
 const rebusHtml = it => !it ? '' : it.image
   ? `<div class="rebus"><img src="${esc(it.image)}" alt=""></div>`
   : `<div class="rebus text"><pre>${esc(it.text || '')}</pre></div>`;
@@ -142,11 +142,11 @@ const keepFocus = btn => btn && btn.addEventListener('pointerdown', e => e.preve
 
 function sJoinBuild(r) {
   r.append(html(`<div class="p-screen p-join">
-    <div class="p-mid"><h1 class="p-title">White Elephant</h1>
+    <div class="p-mid"><h1 class="p-title">white elephant</h1>
     <form class="p-form">
-      ${room ? '' : '<input name="room" placeholder="Room code" maxlength="5" autocapitalize="characters" autocomplete="off" required>'}
-      <input name="nm" placeholder="Your name" maxlength="24" autocomplete="given-name" required value="${esc(name)}">
-      <button class="primary xl">Join game</button>
+      ${room ? '' : '<input name="room" placeholder="room code" maxlength="5" autocapitalize="characters" autocomplete="off" required>'}
+      <input name="nm" placeholder="your name" maxlength="24" autocomplete="given-name" required value="${esc(name)}">
+      <button class="primary xl">join game</button>
     </form></div></div>`));
   const f = $('form', r);
   f.addEventListener('submit', e => {
@@ -165,8 +165,8 @@ function showJoin() { setScreen('join', sJoinBuild); }
 
 function sLobby(r) {
   r.append(html(`<div class="p-screen center"><div class="p-mid">
-    <div class="p-eyebrow">You’re in</div><h1 class="p-title me-name"></h1>
-    <button class="link rename">Change name</button></div></div>`));
+    <div class="p-eyebrow">you’re in</div><h1 class="p-title me-name"></h1>
+    <button class="link rename">change name</button></div></div>`));
   $('.rename', r).addEventListener('click', showJoin);
   return v => { $('.me-name', r).textContent = v.me.name; };
 }
@@ -184,10 +184,10 @@ function sWatch(r) {
 
 function sChoose(r, v) {
   r.append(html(`<div class="p-screen p-turn">
-    <h1 class="p-title">Your turn</h1><p class="p-notice"></p>
+    <h1 class="p-title">your turn</h1><p class="p-notice"></p>
     <div class="turn-btns">
-      <button class="turn-btn open"><span class="ico ico-gift"></span><span>Open a new gift</span></button>
-      <button class="turn-btn steal"><span class="ico ico-devil"></span><span>Steal a gift</span></button>
+      <button class="turn-btn open"><span class="ico ico-gift"></span><span>open a new gift</span></button>
+      <button class="turn-btn steal"><span class="ico ico-devil"></span><span>steal a gift</span></button>
     </div></div>`));
   $('.open', r).addEventListener('click', e => { e.currentTarget.disabled = true; send({ t: 'open' }); });
   $('.steal', r).addEventListener('click', e => { e.currentTarget.disabled = true; send({ t: 'steal' }); });
@@ -199,13 +199,13 @@ function sChoose(r, v) {
 
 function sOpening(r) {
   r.append(html(`<div class="p-screen center"><div class="p-mid">
-    <h1 class="p-title">Pick a gift</h1><p class="p-notice"></p></div></div>`));
+    <h1 class="p-title">pick a gift</h1><p class="p-notice"></p></div></div>`));
   return v => { $('.p-notice', r).textContent = v.notice || ''; };
 }
 
 function sPick(r) {
-  r.append(html(`<div class="p-screen"><div class="p-eyebrow">Steal a gift</div><h2 class="p-h2">Steal from…</h2>
-    <div class="p-list"></div><button class="ghost back">Back</button></div>`));
+  r.append(html(`<div class="p-screen"><div class="p-eyebrow">steal a gift</div><h2 class="p-h2">steal from…</h2>
+    <div class="p-list"></div><button class="ghost back">back</button></div>`));
   $('.p-list', r).addEventListener('click', e => {
     const b = e.target.closest('.p-opt'); if (!b || b.disabled) return;
     $$('.p-opt', r).forEach(x => x.disabled = true);
@@ -215,7 +215,7 @@ function sPick(r) {
   return v => {
     const h = (v.options || []).map(o => `<button class="p-opt ${o.locked ? 'locked' : ''}" data-id="${esc(o.id)}" ${o.locked || o.blocked ? 'disabled' : ''}>
       <div class="po-name">${esc(o.name)}</div><div class="po-gift">${esc(o.gift)}</div>
-      <div class="po-meta">${o.locked ? `${LOCK} Locked` : o.blocked ? 'Just stolen' : `${pips(o.left)} ${o.left} swap${o.left === 1 ? '' : 's'} left`}</div></button>`).join('');
+      <div class="po-meta">${o.locked ? `${LOCK} locked` : o.blocked ? 'just stolen' : `${pips(o.left)} ${o.left} swap${o.left === 1 ? '' : 's'} left`}</div></button>`).join('');
     const el = $('.p-list', r);
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   };
@@ -224,7 +224,7 @@ function sPick(r) {
 function sDie(r, v) {
   const st = v.steal;
   r.append(html(`<div class="p-screen center">
-    <div class="p-eyebrow">${st.role === 'a' ? `Stealing ${esc(st.gift)} from ${esc(st.b)}` : `${esc(st.a)} wants your ${esc(st.gift)}!`}</div>
+    <div class="p-eyebrow">${st.role === 'a' ? `stealing ${esc(st.gift)} from ${esc(st.b)}` : `${esc(st.a)} wants your ${esc(st.gift)}!`}</div>
     <div class="p-mid die-zone"><div class="die-holder"></div><div class="p-die-cap"></div></div>
     <div class="p-pick-game hidden">${WE.WHEEL.filter(k => k !== 'choice').map(k => `<button class="pg-btn pg-${k}" data-g="${k}">${esc(GAMES[k].name)}</button>`).join('')}</div></div>`));
   const wheel = WE.wheelEl(); wheel.classList.add('wheel-sm');
@@ -254,23 +254,37 @@ function sDie(r, v) {
     r.querySelector('.p-screen').classList.toggle('choosing', choosing);
     pickEl.classList.toggle('hidden', !choosing);
     if (choosing && !picked) $$('.pg-btn', r).forEach(b => { b.disabled = !(d.allowed || []).includes(b.dataset.g); });
-    $('.p-die-cap', r).innerHTML = d.rolling ? 'Spinning…'
-      : d.picked ? `${esc(GAMES[d.picked].name)}!`
-      : d.choosing ? (v.steal.role === 'a' ? 'Your choice' : `${esc(v.steal.a)} is choosing`)
-      : landed ? `${esc(GAMES[k].name)}!` : canRoll ? 'Tap to spin' : '';
+    $('.p-die-cap', r).innerHTML = d.rolling ? 'spinning…'
+      : d.picked ? esc(GAMES[d.picked].name)
+      : d.choosing ? (v.steal.role === 'a' ? 'your choice' : `${esc(v.steal.a)} is choosing`)
+      : landed ? esc(GAMES[k].name) : canRoll ? 'tap to spin' : '';
   };
 }
 
 function sReady(r, v) {
   const info = GAMES[v.game.type];
-  const roleTxt = v.game.role === 'a' ? `Stealing <b>${esc(v.steal.gift)}</b> from ${esc(v.steal.b)}`
-    : v.game.role === 'b' ? `Defending <b>${esc(v.steal.gift)}</b> from ${esc(v.steal.a)}`
-    : 'Audience';
+  const roleTxt = v.game.role === 'a' ? `stealing <b>${esc(v.steal.gift)}</b> from ${esc(v.steal.b)}`
+    : v.game.role === 'b' ? `defending <b>${esc(v.steal.gift)}</b> from ${esc(v.steal.a)}`
+    : 'audience';
   r.append(html(`<div class="p-screen center"><div class="p-mid">
-    <div class="ready-icon">${info.icon}</div><h1 class="p-title">${esc(info.name)}</h1>
+    <h1 class="p-title">${esc(info.name)}</h1>
     <p class="p-sub">${esc(info.rules)}</p><p class="p-role">${roleTxt}</p></div>
+    ${v.game.role === 'a' || v.game.role === 'b' ? '<button class="primary xl p-ready">ready</button>' : ''}
+    <p class="p-sub p-wait"></p>
     <div class="p-count"></div></div>`));
+  const btn = $('.p-ready', r);
+  let sent = false;
+  if (btn) btn.addEventListener('click', () => { if (sent) return; sent = true; buzz(30); send({ t: 'ready' }); btn.disabled = true; btn.textContent = 'ready ✓'; });
   return v => {
+    const rd = v.game.ready || {}, counting = !!v.count, role = v.game.role;
+    if (btn) {
+      if (rd.me && !sent) { sent = true; btn.disabled = true; btn.textContent = 'ready ✓'; }
+      btn.classList.toggle('hidden', counting);
+    }
+    const other = role === 'a' ? v.steal.b : v.steal.a, otherReady = role === 'a' ? rd.b : rd.a;
+    $('.p-wait', r).textContent = counting ? ''
+      : (role === 'a' || role === 'b') ? (rd.me && !otherReady ? `waiting for ${other}` : '')
+      : `waiting for ${[!rd.a && v.steal.a, !rd.b && v.steal.b].filter(Boolean).join(' & ') || 'start'}`;
     const c = $('.p-count', r);
     const n = v.count ? String(v.count) : '';
     if (c.textContent !== n) { c.textContent = n; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
@@ -283,7 +297,7 @@ function sResult(r) {
     const res = v.result || {}, st = v.steal, won = res.you, role = st.role;
     if (won) buzz([60, 40, 60, 40, 120]);
     $('.res-e', r).textContent = won ? '🎉' : '😬';
-    $('.res-t', r).textContent = won ? 'You win!' : 'You lose';
+    $('.res-t', r).textContent = won ? 'you win!' : 'you lose';
     $('.res-s', r).textContent = won
       ? st.gift
       : (role === 'a' ? `${st.b} keeps the ${st.gift}` : `${st.a} took the ${st.gift}`);
@@ -291,7 +305,7 @@ function sResult(r) {
 }
 
 function sOver(r) {
-  r.append(html(`<div class="p-screen"><div class="p-mid center"><div class="big-emoji">🎄</div><h1 class="p-title">That’s a wrap!</h1></div><div class="p-giftwrap"></div></div>`));
+  r.append(html(`<div class="p-screen"><div class="p-mid center"><div class="big-emoji">🎄</div><h1 class="p-title">that’s a wrap!</h1></div><div class="p-giftwrap"></div></div>`));
   return v => { $('.p-giftwrap', r).innerHTML = giftCard(v.me.gift); };
 }
 
@@ -300,9 +314,9 @@ const PG = {};
 
 PG.trivia = (r, v) => {
   const g = v.game;
-  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">🧠 Trivia</div><h2 class="p-q">${esc(g.q)}</h2>
+  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">TRIVIA</div><h2 class="p-q">${esc(g.q)}</h2>
     ${g.choices ? `<div class="p-choices">${g.choices.map((c, i) => `<button class="p-choice" data-i="${i}"><b>${'ABCDEF'[i]}</b><span>${esc(c)}</span></button>`).join('')}</div>`
-      : `<form class="p-form"><input name="a" placeholder="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="primary xl">Submit</button></form>`}
+      : `<form class="p-form"><input name="a" placeholder="your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="primary xl">submit</button></form>`}
     <div class="p-feedback"></div></div>`));
   let sent = false;
   if (g.choices) {
@@ -325,16 +339,16 @@ PG.trivia = (r, v) => {
         b.classList.toggle('correct', g.correct === i);
       });
     }
-    fb.textContent = !g.mine ? '' : g.mine.ok ? '✓ Correct!' : g.stage === 'reveal' ? `✗ Wrong${!g.choices && g.correct ? ` — it was “${g.correct}”` : ''}` : 'Locked in';
+    fb.textContent = !g.mine ? '' : g.mine.ok ? '✓ correct!' : g.stage === 'reveal' ? `✗ wrong${!g.choices && g.correct ? ` — it was “${g.correct}”` : ''}` : 'locked in';
   };
 };
 
 function racePG(kind) {
   return (r, v) => {
     const g = v.game;
-    r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">${GAMES[kind].icon} ${GAMES[kind].name}</div>
+    r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">${GAMES[kind].name}</div>
       ${kind === 'unscramble' ? tilesHtml(g.scr) : rebusHtml(g.rebus)}
-      <form class="p-form"><input name="a" placeholder="Type your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="primary xl">Submit</button></form>
+      <form class="p-form"><input name="a" placeholder="type your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="primary xl">submit</button></form>
       <div class="p-feedback"></div></div>`));
     const f = $('form', r); keepFocus($('button', f));
     let lastWrong = g.wrong || 0;
@@ -344,7 +358,7 @@ function racePG(kind) {
       if ((g.wrong || 0) > lastWrong) {
         lastWrong = g.wrong; f.a.value = '';
         f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
-        $('.p-feedback', r).textContent = 'Wrong';
+        $('.p-feedback', r).textContent = 'wrong';
         buzz(80);
       }
       if (g.winner) f.a.disabled = true;
@@ -356,7 +370,7 @@ PG.rebus = racePG('rebus');
 
 PG.memory = (r, v) => {
   const deck = v.game.deck || [];
-  r.append(html(`<div class="p-screen p-game mem"><div class="p-head"><span class="p-eyebrow">🃏 Memory Match</span><span class="mem-count">0 / 10</span></div>
+  r.append(html(`<div class="p-screen p-game mem"><div class="p-head"><span class="p-eyebrow">MEMORY MATCH</span><span class="mem-count">0 / 10</span></div>
     <div class="mgrid phone">${deck.map((e, i) => `<button class="mcell" data-i="${i}"><span class="em">${e}</span></button>`).join('')}</div></div>`));
   let rev = [], mat = [], moves = 0, busy = false, done = false;
   const grid = $('.mgrid', r), cells = $$('.mcell', r);
@@ -388,11 +402,11 @@ PG.memory = (r, v) => {
 
 PG.feud = (r, v) => {
   const g = v.game;
-  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">📋 Family Feud</div>
+  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">FAMILY FEUD</div>
     <h2 class="p-q">${esc(g.prompt)}</h2>
     <div class="p-timer"><div class="pt-bar"><i></i></div><span class="pt-num">30</span></div>
-    <form class="p-form"><input name="a" placeholder="Your answer" maxlength="60" autocomplete="off" autocorrect="on" enterkeyhint="done"><button class="primary xl">Lock it in</button></form>
-    <div class="p-locked hidden"><div class="pl-label">${LOCK} Locked in</div><div class="pl-ans"></div></div>
+    <form class="p-form"><input name="a" placeholder="your answer" maxlength="60" autocomplete="off" autocorrect="on" enterkeyhint="done"><button class="primary xl">lock it in</button></form>
+    <div class="p-locked hidden"><div class="pl-label">${LOCK} locked in</div><div class="pl-ans"></div></div>
     <div class="p-feedback"></div></div>`));
   const f = $('form', r);
   let deadline = Date.now() + (g.remain || 0), locked = false, dT = null;
@@ -419,7 +433,7 @@ PG.feud = (r, v) => {
       if (g.mine && g.mine.locked && !locked) { locked = true; showLocked(g.mine.text); }
       if (g.stage !== 'answer') {
         deadline = 0; f.classList.add('hidden'); $('.p-timer', r).classList.add('hidden');
-        $('.p-feedback', r).textContent = 'Watch the TV';
+        $('.p-feedback', r).textContent = 'watch the tv';
         if (!locked && g.mine && g.mine.text) { $('.p-locked', r).classList.remove('hidden'); $('.pl-ans', r).textContent = g.mine.text; }
       }
       tick();
@@ -428,7 +442,7 @@ PG.feud = (r, v) => {
 };
 
 PG.reaction = (r, v) => {
-  r.append(html(`<div class="rpad"><div class="rp-big">Ready…</div><div class="rp-sub">Tap when green</div></div>`));
+  r.append(html(`<div class="rpad"><div class="rp-big">ready…</div><div class="rp-sub">tap when green</div></div>`));
   const pad = $('.rpad', r);
   let local = 'wait', t0 = 0, greenT = null, scheduled = false, tapped = false;
   const set = (cls, big, sub) => { pad.className = 'rpad ' + cls; $('.rp-big', pad).textContent = big; if (sub != null) $('.rp-sub', pad).textContent = sub; };
@@ -440,33 +454,33 @@ PG.reaction = (r, v) => {
   pad.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (tapped) return;
-    if (local === 'red') { tapped = true; clearTimeout(greenT); set('early', 'Too early!', ''); sendG({ k: 'tap', early: true }); }
+    if (local === 'red') { tapped = true; clearTimeout(greenT); set('early', 'too early!', ''); sendG({ k: 'tap', early: true }); }
     else if (local === 'green') { tapped = true; const ms = Math.round(performance.now() - t0); set('tapped', `${ms} ms`, ''); sendG({ k: 'tap', ms }); }
   });
   return {
     destroy() { clearTimeout(greenT); },
     update(v) {
       const g = v.game;
-      if (g.stage === 'ready' && local === 'wait') set('ready', 'Ready…', 'Tap when green');
-      if (g.stage === 'set' && local === 'wait') set('ready', 'Set…');
+      if (g.stage === 'ready' && local === 'wait') set('ready', 'ready…', 'tap when green');
+      if (g.stage === 'set' && local === 'wait') set('ready', 'set…');
       if ((g.stage === 'red' || g.stage === 'green') && !scheduled && g.greenAt) {
         scheduled = true;
-        if (!tapped) { local = 'red'; set('red', 'Wait…', ''); }
+        if (!tapped) { local = 'red'; set('red', 'wait…', ''); }
         const localGreen = g.greenAt + (Date.now() - v.now);   // host clock → local clock
         greenT = setTimeout(goGreen, Math.max(0, localGreen - Date.now()));
       }
       if (g.stage === 'done' && g.res) {
         clearTimeout(greenT);
         const fmt = x => x.r === 'early' ? 'too early' : x.r == null ? '—' : x.r >= 9999 ? 'no tap' : `${x.r} ms`;
-        set('done', g.winner ? (g.winner.you ? 'You win!' : `${g.winner.name} wins`) : 'Tie — again!', g.res.map(x => `${x.name}: ${fmt(x)}`).join('   ·   '));
+        set('done', g.winner ? (g.winner.you ? 'you win!' : `${g.winner.name} wins`) : 'tie — again!', g.res.map(x => `${x.name}: ${fmt(x)}`).join('   ·   '));
       }
     },
   };
 };
 
-const RPS = [['r', '✊', 'Rock'], ['p', '✋', 'Paper'], ['s', '✌️', 'Scissors']];
+const RPS = [['r', '✊', 'rock'], ['p', '✋', 'paper'], ['s', '✌️', 'scissors']];
 PG.rps = r => {
-  r.append(html(`<div class="p-screen p-game center"><div class="p-eyebrow">✊ Rock · Paper · Scissors</div>
+  r.append(html(`<div class="p-screen p-game center"><div class="p-eyebrow">ROCK · PAPER · SCISSORS</div>
     <div class="rps-row">${RPS.map(([k, e, n]) => `<button class="rps-btn" data-k="${k}"><span class="re">${e}</span><span>${n}</span></button>`).join('')}</div>
     <div class="p-feedback"></div></div>`));
   let sent = false;
@@ -478,14 +492,14 @@ PG.rps = r => {
   return v => {
     const g = v.game, em = k => (RPS.find(x => x[0] === k) || [])[1] || '?';
     $$('.rps-btn', r).forEach(b => { if (g.mine) b.disabled = true; b.classList.toggle('picked', g.mine === b.dataset.k); });
-    $('.p-feedback', r).textContent = g.stage === 'show' ? `You ${em(g.mine)}  vs  ${em(g.opp)}${g.mine === g.opp ? ' — tie! Again…' : ''}` : g.mine ? 'Locked in' : '';
+    $('.p-feedback', r).textContent = g.stage === 'show' ? `you ${em(g.mine)}  vs  ${em(g.opp)}${g.mine === g.opp ? ' — tie! again…' : ''}` : g.mine ? 'locked in' : '';
   };
 };
 
 // ───────────────────────── boot ─────────────────────────
 WE.lockdown();
 if (typeof Peer === 'undefined') {
-  setScreen('err', r => r.append(html('<div class="p-screen center"><h1 class="p-title">Can’t connect</h1><p class="p-sub">Couldn’t load the connection library. Check your internet and reload.</p></div>')));
+  setScreen('err', r => r.append(html('<div class="p-screen center"><h1 class="p-title">can’t connect</h1><p class="p-sub">couldn’t load the connection library. check your internet and reload.</p></div>')));
 } else if (!room || !name) showJoin();
 else connect();
 })();

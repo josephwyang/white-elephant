@@ -22,6 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg); mask-image: url(../assets/icons/gift-open.svg); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -482,3 +483,10 @@ body.player #app { display: block; height: auto; min-height: 100dvh; }
 .rps-btn { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px 6px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 600; }
 .rps-btn .re { font-size: 46px; }
 .rps-btn.picked { border-color: var(--accent); background: var(--accent-soft); opacity: 1; }
+
+/* intro ready check */
+.vs-ready { margin-top: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); transition: color .3s; }
+.vs-card.is-ready { border-color: var(--green, #3dd68c); }
+.vs-card.is-ready .vs-ready { color: var(--green, #3dd68c); }
+.p-ready { width: 100%; }
+.p-wait { min-height: 1.3em; }

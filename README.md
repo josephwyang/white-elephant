@@ -10,10 +10,11 @@ Everything is static, so it runs on GitHub Pages. Phones talk to the laptop dire
 ## How a game runs
 
 1. Open the site on the laptop and cast the tab to the TV. Everyone scans the QR code and enters a name.
-2. Press **Everyone's in**. The cards shuffle, then each player is revealed one at a time as their turn comes up.
-3. On their turn, a player taps **Open a new gift** or **Steal a gift** on their phone (the host can also click it).
+2. Press **everyone's in**. The cards shuffle, then each player is revealed one at a time as their turn comes up.
+3. On their turn, a player taps **open a new gift** or **steal a gift** on their phone (the host can also click it).
    - **Open:** the host types what the gift is and who brought it.
    - **Steal:** the player picks someone. The stealer taps the wheel on their phone to spin for a mini-game, and the winner keeps the gift. Landing on **Player's choice** lets the stealer pick any of the six games.
+     - Both players tap **ready** on their phones, and the game starts once both have.
      - Stealer wins: the gift moves and its swap count goes up. The person who lost it takes the next turn and can't steal it straight back.
      - Defender wins: the stealer opens a new gift.
 4. A gift that has been stolen twice gets **locked** (red card, lock icon).
@@ -35,7 +36,7 @@ Undo, QR and Home sit in the top-right corner and appear when you hover there.
 | 🔤 | Unscramble | Race to type the unscrambled word. |
 | 🧩 | Rebus | Race to type the phrase the picture hints at. |
 | 🃏 | Memory Match | 10 pairs of similar round-face emoji. Both boards show live on the TV. |
-| 📋 | Family Feud | Everyone answers within 30 s. Each audience match is a point. A tie plays another round, and after 3 ties it's Rock Paper Scissors. Click an answer on the host screen to fix a match. |
+| 📋 | Family Feud | Everyone answers within 30 s. Each audience match is a point. The result shows automatically a few seconds after the last reveal. A tie plays another round, and after 3 ties it's Rock Paper Scissors. Click an answer on the host screen to fix a match before then. |
 | ⚡ | Reaction | Ready, set, red, then green after 1–15 s. Timed on each phone (TV lag doesn't matter). Tapping early loses. |
 
 Family Feud is skipped on the wheel (and greyed out for Player's choice) when nobody else is connected to be the audience.

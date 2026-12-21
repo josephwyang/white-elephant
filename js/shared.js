@@ -6,13 +6,13 @@ window.WE = (() => {
   const PEER_OPTS = { debug: 1 };
 
   const GAMES = {
-    trivia:     { name: 'Trivia',       icon: '🧠', rules: 'Answer on your phone. First correct answer wins — one guess each.' },
-    unscramble: { name: 'Unscramble',   icon: '🔤', rules: 'Unscramble the word and type it in. First correct answer wins.' },
-    rebus:      { name: 'Rebus',        icon: '🧩', rules: 'What word or phrase is the picture hinting at? First correct answer wins.' },
-    memory:     { name: 'Memory Match', icon: '🃏', rules: 'Flip cards to find all 10 matching faces. First to clear the board wins.' },
-    feud:       { name: 'Family Feud',         icon: '📋', rules: 'Everyone answers the prompt. You get a point for every audience member who matches you.' },
-    reaction:   { name: 'Reaction',     icon: '⚡', rules: 'Watch your phone. Tap the instant it turns green. Tap early and you lose.' },
-    rps:        { name: 'Rock Paper Scissors', icon: '✊', rules: 'Three ties in a row. Settle it the old-fashioned way.' },
+    trivia:     { name: 'TRIVIA',       rules: 'Answer on your phone. First correct answer wins — one guess each.' },
+    unscramble: { name: 'UNSCRAMBLE',   rules: 'Unscramble the word and type it in. First correct answer wins.' },
+    rebus:      { name: 'REBUS',        rules: 'What word or phrase is the picture hinting at? First correct answer wins.' },
+    memory:     { name: 'MEMORY MATCH', rules: 'Flip cards to find all 10 matching faces. First to clear the board wins.' },
+    feud:       { name: 'FAMILY FEUD',         rules: 'Everyone answers the prompt. You get a point for every audience member who matches you.' },
+    reaction:   { name: 'REACTION',     rules: 'Watch your phone. Tap the instant it turns green. Tap early and you lose.' },
+    rps:        { name: 'ROCK PAPER SCISSORS', rules: 'Three ties in a row. Settle it the old-fashioned way.' },
   };
   // Order of the die faces (front, right, back, left, top, bottom).
   const DIE_ORDER = ['trivia', 'unscramble', 'rebus', 'memory', 'feud', 'reaction'];

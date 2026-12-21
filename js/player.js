@@ -183,11 +183,11 @@ function sWatch(r) {
 }
 
 function sChoose(r, v) {
-  r.append(html(`<div class="p-screen"><div class="p-mid">
-    <h1 class="p-title">Your turn</h1><p class="p-notice"></p></div>
-    <div class="p-actions">
-      <button class="primary xl open">Open a new gift</button>
-      <button class="ghost xl steal">Steal a gift</button>
+  r.append(html(`<div class="p-screen p-turn">
+    <h1 class="p-title">Your turn</h1><p class="p-notice"></p>
+    <div class="turn-btns">
+      <button class="turn-btn open"><span class="ico ico-gift"></span><span>Open a new gift</span></button>
+      <button class="turn-btn steal"><span class="ico ico-devil"></span><span>Steal a gift</span></button>
     </div></div>`));
   $('.open', r).addEventListener('click', e => { e.currentTarget.disabled = true; send({ t: 'open' }); });
   $('.steal', r).addEventListener('click', e => { e.currentTarget.disabled = true; send({ t: 'steal' }); });

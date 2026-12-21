@@ -958,8 +958,8 @@ function buildChoose(root) {
     ${S.notice ? `<div class="notice">${esc(S.notice)}</div>` : ''}
     <h1 class="display center">${esc(p.name)}</h1>
     <div class="choice-row">
-      <button class="choice-btn open"><span class="cb-t">Open</span></button>
-      <button class="choice-btn steal"><span class="cb-t">Steal</span><span class="cb-sub"></span></button>
+      <button class="choice-btn open"><span class="ico ico-gift"></span><span class="cb-t">Open</span></button>
+      <button class="choice-btn steal"><span class="ico ico-devil"></span><span class="cb-t">Steal</span><span class="cb-sub"></span></button>
     </div>
     </div>`));
   $('.open', root).addEventListener('click', chooseOpen);
@@ -1073,7 +1073,7 @@ function buildResult(root) {
   const st = S.steal, w = S.result.winner, stole = w === st.stealer, g = G(st.gift);
   const willLock = stole && g && g.steals + 1 >= 2;
   root.append(html(`<div class="result">
-    <div class="trophy">${stole ? '😈' : '🛡️'}</div>
+    <div class="trophy ${stole ? 'steal' : 'keep'}"><span class="ico ${stole ? 'ico-devil' : 'ico-gift'}"></span></div>
     <h1 class="display center">${esc(stole ? `${nm(st.stealer)} takes it!` : `${nm(st.victim)} keeps it!`)}</h1>
     <p class="sub center">${esc(g ? g.name : '')}${willLock ? ` <span class="lock-note">${LOCK} now locked</span>` : stole && g ? ` · ${1 - g.steals} swap${1 - g.steals === 1 ? '' : 's'} left` : ''}</p>
     <button class="primary xl cont">Continue</button></div>`));

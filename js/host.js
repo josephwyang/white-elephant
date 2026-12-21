@@ -1282,7 +1282,7 @@ function openEdit(id) {
   modal(`<h3>${esc(g.name)}</h3><form class="edit-form">
     <label>gift<input name="gift" value="${esc(g.name)}" maxlength="60" required></label>
     <label>brought by<select name="from" required><option value=""></option>${S.players.map(q => `<option value="${esc(q.id)}" ${giverOf(g) === q.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></label>
-    <label>owned by<select name="holder" required>${holderOpts}</select></label>
+    <label>held by<select name="holder" required>${holderOpts}</select></label>
     <label>swaps left<select name="left">${[2, 1, 0].map(n => `<option value="${n}" ${2 - g.steals === n ? 'selected' : ''}>${n === 0 ? '0 — locked' : n}</option>`).join('')}</select></label>
     <div class="row"><span class="grow"></span><button type="button" class="ghost cancel">cancel</button><button class="primary">save</button></div>
   </form>`, m => {

@@ -574,7 +574,9 @@ function raceGame(kind) {
       if (m.k !== 'guess' || g.winner || g.reveal || !isContestant(pid)) return;
       const guess = WE.squash(m.v);
       const hit = a => kind === 'rebus' ? WE.nearly(a, m.v) : WE.squash(a) === guess;
-      if (guess && this.answers(g).some(hit)) { (g.last = g.last || {})[pid] = String(m.v).trim().slice(0, 40); finish(pid); return; }
+      const match = guess && this.answers(g).find(hit);
+      // show the real answer, not a near-miss spelling
+      if (match) { (g.last = g.last || {})[pid] = kind === 'rebus' ? match : String(m.v).trim().slice(0, 40); finish(pid); return; }
       g.wrong[pid] = (g.wrong[pid] || 0) + 1;
       (g.last = g.last || {})[pid] = String(m.v).trim().slice(0, 40);
       commit();

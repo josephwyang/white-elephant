@@ -109,7 +109,7 @@ function render() {
   if (view.isActive && !wasActive) buzz([90, 60, 90]);
   wasActive = view.isActive;
   const w = $('#pwin');
-  const gw = view.phase === 'game' && view.game && view.game.winner && (view.game.role === 'a' || view.game.role === 'b') && !['reaction', 'trivia', 'rebus', 'unscramble'].includes(view.game.type) ? view.game.winner : null;
+  const gw = view.phase === 'game' && view.game && view.game.winner && (view.game.role === 'a' || view.game.role === 'b') && !['reaction', 'trivia', 'rebus', 'unscramble', 'memory'].includes(view.game.type) ? view.game.winner : null;
   if (gw) w.innerHTML = gw.you ? '<div><div class="big-emoji">🏆</div><div>you win!</div></div>' : `<div><div class="big-emoji">😬</div><div>${esc(gw.name)} wins</div></div>`;
   w.classList.toggle('show', !!gw);
 }
@@ -399,7 +399,8 @@ PG.rebus = racePG('rebus');
 PG.memory = (r, v) => {
   const deck = v.game.deck || [];
   r.append(html(`<div class="p-screen p-game mem"><div class="p-head"><span class="p-eyebrow">memory match</span><span class="mem-count">0 / 10</span></div>
-    <div class="mgrid phone">${deck.map((e, i) => `<button class="mcell" data-i="${i}"><span class="em">${e}</span></button>`).join('')}</div></div>`));
+    <div class="mgrid phone">${deck.map((e, i) => `<button class="mcell" data-i="${i}"><span class="em">${e}</span></button>`).join('')}</div>
+    <div class="p-feedback"></div></div>`));
   let rev = [], mat = [], moves = 0, busy = false, done = false;
   const grid = $('.mgrid', r), cells = $$('.mcell', r);
   const sync = () => sendG({ k: 'mem', rev, mat, moves });
@@ -425,7 +426,13 @@ PG.memory = (r, v) => {
     }
     sync();
   });
-  return v => { if (v.game.winner) done = true; };
+  return v => {
+    const w = v.game.winner; if (!w) return;
+    done = true;
+    const fb = $('.p-feedback', r);
+    fb.textContent = w.you ? '✓ you won' : `${w.name} won`;
+    fb.classList.toggle('good', w.you); fb.classList.toggle('bad', !w.you);
+  };
 };
 
 PG.feud = (r, v) => {

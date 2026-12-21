@@ -972,7 +972,7 @@ function renderControls() {
 
 function renderBanner() {
   const b = $('#banner');
-  const w = S.phase === 'game' && S.game && !['reaction', 'trivia', 'rebus', 'unscramble'].includes(S.game.type) && S.game.winner;
+  const w = S.phase === 'game' && S.game && !['reaction', 'trivia', 'rebus', 'unscramble', 'memory'].includes(S.game.type) && S.game.winner;
   if (w) {
     const h = `<div class="banner-in"><span>${esc(nm(w))} won</span></div>`;
     if (b._h !== h) { b.innerHTML = h; b._h = h; }

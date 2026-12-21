@@ -568,8 +568,9 @@ function raceGame(kind) {
         $('.race-answer', root).textContent = g.winner ? (kind === 'unscramble' ? g.word.toUpperCase() : (g.rebus.answers || [])[0] || '') : '';
         $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
           const last = (g.last || {})[id];
-          if (g.winner === id) return [id, last ? `✓ “${esc(last)}”` : '✓ solved it', 'good'];
-          return [id, last ? `“${esc(last)}”` : 'typing…', last ? 'bad' : ''];
+          const show = t => kind === 'unscramble' ? esc(t.toUpperCase()) : `“${esc(t)}”`;
+          if (g.winner === id) return [id, last ? `✓ ${show(last)}` : '✓ solved it', 'good'];
+          return [id, last ? show(last) : 'typing…', last ? 'bad' : ''];
         }));
       };
     },

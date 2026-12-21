@@ -361,10 +361,21 @@ function racePG(kind) {
     const f = $('form', r); keepFocus($('button', f));
     let lastWrong = g.wrong || 0;
     f.addEventListener('submit', e => { e.preventDefault(); const a = f.a.value.trim(); if (a) sendG({ k: 'guess', v: a }); });
+    // grey out a tile for each letter already typed
+    const markTiles = () => {
+      if (kind !== 'unscramble') return;
+      const left = [...f.a.value.toUpperCase().replace(/[^A-Z0-9]/g, '')];
+      $$('.tile', r).forEach(t => {
+        const i = left.indexOf(t.textContent.toUpperCase());
+        t.classList.toggle('used', i >= 0);
+        if (i >= 0) left.splice(i, 1);
+      });
+    };
+    f.a.addEventListener('input', markTiles);
     return v => {
       const g = v.game;
       if ((g.wrong || 0) > lastWrong) {
-        lastWrong = g.wrong; f.a.value = '';
+        lastWrong = g.wrong; f.a.value = ''; markTiles();
         f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
         const fb = $('.p-feedback', r);
         fb.textContent = 'wrong'; fb.classList.remove('wrong-fade'); void fb.offsetWidth; fb.classList.add('wrong-fade');

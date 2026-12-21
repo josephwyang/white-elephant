@@ -355,10 +355,13 @@ function racePG(kind) {
   return (r, v) => {
     const g = v.game;
     r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">${GAMES[kind].name}</div>
-      ${kind === 'unscramble' ? tilesHtml(g.scr) : rebusHtml(g.rebus)}
+      ${kind === 'unscramble' ? tilesHtml(g.scr) : rebusHtml(g.rebus) + '<div class="p-hint"></div>'}
       <form class="p-form"><input name="a" placeholder="type your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="primary xl">submit</button></form>
-      <div class="p-feedback"></div></div>`));
+      <div class="p-feedback"></div>
+      ${kind === 'rebus' ? '<div class="p-skip-wrap hidden"><button class="ghost xl p-skip">skip</button><p class="p-sub p-skip-note"></p></div>' : ''}</div>`));
     const f = $('form', r); keepFocus($('button', f));
+    const skipBtn = $('.p-skip', r);
+    if (skipBtn) skipBtn.addEventListener('click', () => { if (skipBtn.disabled) return; skipBtn.disabled = true; skipBtn.textContent = 'skipped'; buzz(30); sendG({ k: 'skip' }); });
     let lastWrong = g.wrong || 0;
     f.addEventListener('submit', e => { e.preventDefault(); const a = f.a.value.trim(); if (a) sendG({ k: 'guess', v: a }); });
     // grey out a tile for each letter already typed
@@ -374,6 +377,19 @@ function racePG(kind) {
     f.a.addEventListener('input', markTiles);
     return v => {
       const g = v.game;
+      if (kind === 'rebus') {
+        $('.p-hint', r).textContent = g.reveal ? '' : g.mask || '';
+        const wrap = $('.p-skip-wrap', r);
+        wrap.classList.toggle('hidden', !(g.hint >= 3) || !!g.winner || !!g.reveal);
+        if (g.skipped) { skipBtn.disabled = true; skipBtn.textContent = 'skipped'; }
+        $('.p-skip-note', r).textContent = g.skipped && !g.otherSkipped ? 'keep guessing — the other player hasn’t skipped' : g.otherSkipped && !g.skipped ? 'the other player wants to skip' : '';
+        if (g.reveal) {
+          f.a.disabled = true;
+          const fb = $('.p-feedback', r);
+          fb.classList.remove('wrong-fade', 'bad'); fb.classList.add('good');
+          fb.textContent = g.reveal;
+        }
+      }
       if ((g.wrong || 0) > lastWrong) {
         lastWrong = g.wrong; f.a.value = ''; markTiles();
         f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');

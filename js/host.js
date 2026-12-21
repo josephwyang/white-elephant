@@ -543,14 +543,35 @@ function raceGame(kind) {
     init(g) {
       g.wrong = {}; g.last = {};
       if (kind === 'unscramble') { g.word = pick('unscramble') || 'secret'; g.scr = WE.scramble(g.word); }
-      else { g.rebus = pick('rebus') || { text: 'NO REBUS', answers: ['none'] }; }
+      else {
+        g.rebus = pick('rebus') || { text: 'NO REBUS', answers: ['none'] };
+        // hints every 2 s: blanks, then first letters, then the skip vote opens
+        g.hint = 0; g.skip = {}; g.reveal = false;
+        const ok = roundOk(g, g.round);
+        [1, 2, 3].forEach(n => later(n * 2000, () => { if (ok() && !g.winner && !g.reveal) { g.hint = n; commit(); } }));
+      }
     },
     answers(g) { return kind === 'unscramble' ? [g.word] : (g.rebus.answers || []); },
     view(g, pid) {
-      return kind === 'unscramble' ? { scr: g.scr, wrong: g.wrong[pid] || 0 } : { rebus: { image: g.rebus.image, text: g.rebus.text }, wrong: g.wrong[pid] || 0 };
+      if (kind === 'unscramble') return { scr: g.scr, wrong: g.wrong[pid] || 0 };
+      const ans = (g.rebus.answers || [])[0] || '', sk = g.skip || {};
+      return { rebus: { image: g.rebus.image, text: g.rebus.text }, wrong: g.wrong[pid] || 0,
+        hint: g.hint || 0, mask: g.hint ? WE.hintMask(ans, g.hint) : '', skipped: !!sk[pid],
+        otherSkipped: !!sk[pid === g.a ? g.b : g.a], reveal: g.reveal ? ans.toLowerCase() : '' };
     },
     msg(g, pid, m) {
-      if (m.k !== 'guess' || g.winner || !isContestant(pid)) return;
+      if (m.k === 'skip' && kind === 'rebus') {
+        if (g.winner || g.reveal || (g.hint || 0) < 3 || !isContestant(pid) || g.skip[pid]) return;
+        g.skip[pid] = true;
+        if (g.skip[g.a] && g.skip[g.b]) {
+          // both gave up: show the answer for 2 s, then a fresh puzzle
+          g.reveal = true; commit();
+          const ok = roundOk(g, g.round);
+          later(2000, () => { if (ok()) newRound(); });
+        } else commit();
+        return;
+      }
+      if (m.k !== 'guess' || g.winner || g.reveal || !isContestant(pid)) return;
       const guess = WE.squash(m.v);
       const hit = a => kind === 'rebus' ? WE.nearly(a, m.v) : WE.squash(a) === guess;
       if (guess && this.answers(g).some(hit)) { (g.last = g.last || {})[pid] = String(m.v).trim().slice(0, 40); finish(pid); return; }
@@ -562,15 +583,22 @@ function raceGame(kind) {
       const g = S.game;
       const puzzle = kind === 'unscramble' ? tilesHtml(g.scr) : rebusHtml(g.rebus);
       root.append(html(`<div class="g-race">${gameHead()}
-        ${puzzle}<div class="race-answer center"></div><div class="duel"></div></div>`));
+        ${puzzle}${kind === 'rebus' ? '<div class="race-hint center"></div>' : ''}<div class="race-answer center"></div><div class="duel"></div></div>`));
       return () => {
         const g = S.game;
-        $('.race-answer', root).textContent = g.winner ? (kind === 'unscramble' ? g.word.toUpperCase() : String((g.rebus.answers || [])[0] || '').toLowerCase()) : '';
+        const solved = g.winner || g.reveal;
+        $('.race-answer', root).textContent = solved ? (kind === 'unscramble' ? g.word.toUpperCase() : String((g.rebus.answers || [])[0] || '').toLowerCase()) : '';
+        $('.race-answer', root).classList.toggle('given-up', !!g.reveal);
+        if (kind === 'rebus') {
+          const h = $('.race-hint', root);
+          h.textContent = !solved && g.hint ? WE.hintMask((g.rebus.answers || [])[0], g.hint) : '';
+        }
         $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
           const last = (g.last || {})[id];
           const show = t => esc(kind === 'unscramble' ? t.toUpperCase() : t.toLowerCase());
           if (g.winner === id) return [id, last ? `✓ ${show(last)}` : '✓ solved it', 'good'];
-          return [id, last ? show(last) : 'typing…', last ? 'bad' : ''];
+          const gaveUp = kind === 'rebus' && g.skip && g.skip[id] ? '<span class="dp-skip">skip</span>' : '';
+          return [id, (last ? show(last) : gaveUp ? '' : 'typing…') + gaveUp, last ? 'bad' : ''];
         }));
       };
     },

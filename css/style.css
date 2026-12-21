@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797891357); mask-image: url(../assets/icons/gift-open.svg?v=1797891357); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797892317); mask-image: url(../assets/icons/gift-open.svg?v=1797892317); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -315,6 +315,13 @@ body.host { height: 100vh; overflow: hidden; }
 .rebus img { display: block; max-width: min(640px, 100%); max-height: 42vh; object-fit: contain; }
 .rebus.text pre { color: #111; font: 800 clamp(30px, 4vw, 60px) / 1.15 var(--font); padding: 30px 46px; white-space: pre; }
 .race-answer { font-size: 34px; font-weight: 800; color: var(--green); min-height: 1.3em; margin-top: 18px; letter-spacing: .02em; }
+.race-answer.given-up { color: var(--text); }
+.race-hint { font: 700 clamp(26px, 3vw, 42px) ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .18em; margin-top: 20px; min-height: 1.3em; color: var(--text); white-space: pre-wrap; }
+.dp-skip { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
+.p-hint { font: 700 22px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-align: center; min-height: 1.4em; white-space: pre-wrap; }
+.p-skip-wrap { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.p-skip { width: 100%; }
+.p-skip-note { text-align: center; min-height: 1.3em; }
 
 /* memory */
 .mboards { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 3vw, 56px); }

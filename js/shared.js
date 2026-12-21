@@ -87,6 +87,15 @@ window.WE = (() => {
     const L = Math.min(a.length, b.length), d = lev(a, b);
     return (L >= 6 && d <= 1) || (L >= 10 && d <= 2);
   };
+  // rebus hints: level 1 = blanks per letter, level 2 = first letter of each word shown
+  const hintMask = (answer, level) => String(answer || '').split(' ').map(w => {
+    let first = true;
+    return [...w].map(ch => {
+      if (!/[a-z0-9]/i.test(ch)) return ch;
+      const out = level >= 2 && first ? ch.toUpperCase() : '_';
+      first = false; return out;
+    }).join('');
+  }).join(' ');
   const scramble = word => {
     const up = String(word).toUpperCase();
     for (let i = 0; i < 30; i++) {
@@ -130,5 +139,5 @@ window.WE = (() => {
   }
 
   return { PEER_PREFIX, PEER_OPTS, GAMES, DIE_ORDER, FACES, LOCK, esc, html, shuffle, uid, roomCode, pips,
-    norm, squash, nearly, feudMatch, scramble, WHEEL, SECTOR, wheelEl, wheelSet, lockdown };
+    norm, squash, nearly, hintMask, feudMatch, scramble, WHEEL, SECTOR, wheelEl, wheelSet, lockdown };
 })();

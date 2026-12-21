@@ -357,7 +357,7 @@ function racePG(kind) {
     r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">${GAMES[kind].name}</div>
       ${kind === 'unscramble' ? tilesHtml(g.scr) : rebusHtml(g.rebus) + '<div class="p-hint"></div>'}
       <form class="p-form"><input name="a" placeholder="type your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="primary xl">submit</button></form>
-      ${kind === 'rebus' ? '<div class="p-skip-wrap invis"><button type="button" class="xl p-skip">skip</button><p class="p-sub p-skip-note"></p></div>' : ''}
+      ${kind === 'rebus' ? '<div class="p-skip-wrap hidden"><button type="button" class="xl p-skip">skip</button><p class="p-sub p-skip-note"></p></div>' : ''}
       <div class="p-feedback"></div></div>`));
     const f = $('form', r); keepFocus($('button', f));
     const skipBtn = $('.p-skip', r);
@@ -380,7 +380,7 @@ function racePG(kind) {
       if (kind === 'rebus') {
         $('.p-hint', r).textContent = g.reveal ? '' : g.mask || '';
         const wrap = $('.p-skip-wrap', r);
-        wrap.classList.toggle('invis', !(g.hint >= 3) || !!g.winner || !!g.reveal);
+        wrap.classList.toggle('hidden', !(g.hint >= 3) || !!g.winner || !!g.reveal);
         if (g.skipped) { skipBtn.disabled = true; skipBtn.textContent = 'skipped'; }
         $('.p-skip-note', r).textContent = g.otherSkipped && !g.skipped ? 'the other player wants to skip' : '';
         if (g.reveal) {

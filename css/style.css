@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797892702); mask-image: url(../assets/icons/gift-open.svg?v=1797892702); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797892890); mask-image: url(../assets/icons/gift-open.svg?v=1797892890); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -322,7 +322,8 @@ body.host { height: 100vh; overflow: hidden; }
 .duel-p.skipped::before { content: 'skipped'; position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); color: var(--accent); font-weight: 700; font-size: 15px; }
 .p-hint { font: 700 22px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-align: center; min-height: 1.4em; white-space: pre-wrap; }
 .p-skip-wrap { display: flex; flex-direction: column; gap: 6px; margin-top: -4px; }
-.p-skip-wrap.invis { visibility: hidden; }
+.p-skip-note:empty { display: none; }
+.p-game .p-feedback { margin-top: -6px; }
 .p-skip { width: 100%; background: var(--red); color: #fff; border: 0; font-weight: 700; }
 .p-skip:disabled { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-line); opacity: 1; }
 .p-skip-note { text-align: center; min-height: 1.3em; }

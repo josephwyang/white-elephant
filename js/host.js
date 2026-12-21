@@ -661,7 +661,7 @@ HG.feud = {
   init(g) {
     g.prompt = pick('feud') || 'Name something you bring to a party';
     g.aud = audience();
-    g.ans = {}; g.match = {}; g.stage = 'answer'; g.showAB = false; g.revealN = 0;
+    g.ans = {}; g.match = {}; g.stage = 'answer'; g.showAB = false; g.revealN = 0; g.reject = {}; g.void = {};
     g.order = WE.shuffle(g.aud);
     g.deadline = Date.now() + 30000;
     const ok = roundOk(g, g.round);
@@ -669,23 +669,37 @@ HG.feud = {
   },
   view(g, pid) {
     const mine = g.ans[pid];
-    return { prompt: g.prompt, stage: g.stage, remain: Math.max(0, g.deadline - Date.now()), mine: mine ? { text: mine.text, locked: mine.locked } : null };
+    return { prompt: g.prompt, stage: g.stage, remain: Math.max(0, g.deadline - Date.now()), mine: mine ? { text: mine.text, locked: mine.locked } : null,
+      rejected: (g.reject || {})[pid] || 0, voided: !!(g.void || {})[pid] };
   },
   msg(g, pid, m) {
     if (g.stage !== 'answer' || !this.parts(g).includes(pid)) return;
     if (g.ans[pid] && g.ans[pid].locked) return;
     const text = String(m.v || '').slice(0, 60);
-    if (m.k === 'draft') { g.ans[pid] = { text, locked: false }; return; }
+    if (m.k === 'draft') { g.ans[pid] = { text, locked: false, at: Date.now() }; return; }
     if (m.k === 'lock') {
       if (!text.trim()) return;
-      g.ans[pid] = { text, locked: true };
+      // the two contestants can't give the same answer: whoever locked it in first keeps it
+      const rival = pid === g.a ? g.b : pid === g.b ? g.a : null, ra = rival && g.ans[rival];
+      if (ra && ra.locked && WE.feudMatch(text, ra.text)) {
+        g.ans[pid] = { text, locked: false, at: Date.now() };
+        (g.reject = g.reject || {})[pid] = ((g.reject || {})[pid] || 0) + 1;
+        commit(); return;
+      }
+      g.ans[pid] = { text, locked: true, at: Date.now() };
       if (this.parts(g).every(id => g.ans[id] && g.ans[id].locked)) this.close(g); else commit();
     }
   },
   close(g) {
     if (g.stage !== 'answer') return;
     g.stage = 'reveal';
-    const ta = (g.ans[g.a] || {}).text || '', tb = (g.ans[g.b] || {}).text || '';
+    // time ran out with matching unlocked answers: the locked (or earlier) one keeps it
+    const A = g.ans[g.a], B = g.ans[g.b];
+    if (A && B && A.text.trim() && B.text.trim() && WE.feudMatch(A.text, B.text)) {
+      const rank = x => (x.locked ? 0 : 1e15) + (x.at || 0);
+      (g.void = g.void || {})[rank(A) <= rank(B) ? g.b : g.a] = true;
+    }
+    const ta = g.void[g.a] ? '' : (g.ans[g.a] || {}).text || '', tb = g.void[g.b] ? '' : (g.ans[g.b] || {}).text || '';
     for (const id of g.aud) {
       const t = (g.ans[id] || {}).text || '';
       let mm = '';
@@ -763,7 +777,7 @@ HG.feud = {
           el.classList.toggle('shown', g.showAB);
           el.classList.toggle('win', g.winner === id);
           $('.fc-state', el).innerHTML = g.stage === 'answer' ? (a && a.locked ? `${LOCK} locked in` : 'thinking…') : '';
-          $('.fc-answer', el).textContent = g.showAB ? (a && a.text.trim() ? a.text : '— no answer —') : '';
+          $('.fc-answer', el).textContent = g.showAB ? ((g.void || {})[id] ? '— already taken —' : a && a.text.trim() ? a.text : '— no answer —') : '';
           $('.fc-score', el).textContent = id === g.a ? sc.a : sc.b;
         }
         $$('.fcard.small', root).forEach(el => {

@@ -464,7 +464,7 @@ PG.feud = (r, v) => {
     <div class="p-locked hidden"><div class="pl-label">${LOCK} locked in</div><div class="pl-ans"></div></div>
     <div class="p-feedback"></div></div>`));
   const f = $('form', r);
-  let deadline = Date.now() + (g.remain || 0), locked = false, dT = null;
+  let deadline = Date.now() + (g.remain || 0), locked = false, dT = null, seenReject = g.rejected || 0;
   f.a.addEventListener('input', () => { clearTimeout(dT); dT = setTimeout(() => sendG({ k: 'draft', v: f.a.value }), 300); });
   f.addEventListener('submit', e => {
     e.preventDefault();
@@ -485,13 +485,22 @@ PG.feud = (r, v) => {
     update(v) {
       const g = v.game;
       if (g.stage === 'answer') deadline = Date.now() + g.remain;
+      if ((g.rejected || 0) > seenReject) {
+        // the other player already locked in this answer: unlock and try again
+        seenReject = g.rejected; locked = false;
+        f.classList.remove('hidden'); $('.p-locked', r).classList.add('hidden');
+        const fb = $('.p-feedback', r);
+        fb.textContent = 'already taken — try another'; fb.classList.remove('good', 'wrong-fade'); fb.classList.add('bad');
+        void fb.offsetWidth; fb.classList.add('wrong-fade');
+        f.a.select(); buzz([40, 60, 40]);
+      }
       if (g.mine && g.mine.locked && !locked) { locked = true; showLocked(g.mine.text); }
       if (g.stage !== 'answer') {
         deadline = 0; f.classList.add('hidden'); $('.p-timer', r).classList.add('hidden');
         const w = v.game.winner, fb = $('.p-feedback', r);
         fb.textContent = !w ? 'watch the tv' : w.you ? '✓ you won' : `${w.name} won`;
         fb.classList.toggle('good', !!(w && w.you)); fb.classList.toggle('bad', !!(w && !w.you));
-        if (!locked && g.mine && g.mine.text) { $('.p-locked', r).classList.remove('hidden'); $('.pl-ans', r).textContent = g.mine.text; }
+        if (!locked && g.mine && g.mine.text) { $('.p-locked', r).classList.remove('hidden'); $('.pl-ans', r).textContent = g.voided ? 'already taken' : g.mine.text; }
       }
       tick();
     },

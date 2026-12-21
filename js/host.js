@@ -28,6 +28,9 @@ const online = id => { const c = conns.get(id); return !!(c && c.open); };
 const stealTargets = () => S.players.filter(p => p.id !== S.active && p.giftId && G(p.giftId));
 const anyStealable = () => stealTargets().some(p => canSteal(G(p.giftId)));
 const isContestant = pid => S.game && (pid === S.game.a || pid === S.game.b);
+// who brought a gift (older saves only stored the name)
+const giverOf = g => g.fromId || ((S.players.find(p => p.name === g.from) || {}).id) || null;
+const broughtOpened = pid => S.gifts.some(g => giverOf(g) === pid);
 const giftPub = g => ({ name: g.name, from: g.from, left: Math.max(0, 2 - g.steals), locked: isLocked(g) });
 
 function fresh(room, players = []) {
@@ -240,12 +243,12 @@ function backToChoose() {
   if (!['pick', 'record'].includes(S.phase)) return;
   S.phase = 'choose'; commit();
 }
-function saveGift(name, from) {
+function saveGift(name, fromId) {
   if (S.phase !== 'record') return;
   name = String(name || '').trim();
   if (!name) return;
   checkpoint();
-  const g = { id: WE.uid(8), name: name.slice(0, 60), from: String(from || '').slice(0, 30), steals: 0 };
+  const g = { id: WE.uid(8), name: name.slice(0, 60), fromId: fromId || null, from: fromId ? nm(fromId) : '', steals: 0 };
   S.gifts.push(g);
   const p = P(S.active); if (p) p.giftId = g.id;
   S.lastGift = g.id; S.phase = 'opened'; S.notice = '';
@@ -810,6 +813,17 @@ function render() {
   renderStage();
   renderControls();
   renderBanner();
+  renderBrought();
+}
+
+// Bottom strip: everyone's gift; greyed out once the gift they brought has been opened.
+function renderBrought() {
+  const el = $('#brought');
+  const show = !['lobby', 'shuffle'].includes(S.phase);
+  el.classList.toggle('hidden', !show);
+  if (!show) return;
+  const h = S.players.map(p => `<div class="br-item ${broughtOpened(p.id) ? 'br-done' : ''}"><span class="ico ico-gift"></span><span class="br-name">${esc(p.name)}</span></div>`).join('');
+  if (el._h !== h) { el.innerHTML = h; el._h = h; }
 }
 
 function renderTop() {
@@ -1002,8 +1016,7 @@ function buildChoose(root) {
 
 function buildRecord(root) {
   const p = P(S.active);
-  const usedFrom = new Set(S.gifts.map(g => g.from));
-  const opts = S.players.filter(q => !usedFrom.has(q.name)).map(q => `<option>${esc(q.name)}</option>`).join('');
+  const opts = S.players.filter(q => !broughtOpened(q.id)).map(q => `<option value="${esc(q.id)}">${esc(q.name)}</option>`).join('');
   root.append(html(`<div class="record">
     ${S.notice ? `<div class="notice">${esc(S.notice)}</div>` : ''}
     <h2 class="center">${esc(p.name)}</h2>
@@ -1145,7 +1158,7 @@ function openEdit(id) {
   modal(`<h3>Edit ${esc(p.name)}</h3><form class="edit-form">
     <label>Name<input name="name" value="${esc(p.name)}" maxlength="24"></label>
     ${g ? `<label>Gift<input name="gift" value="${esc(g.name)}" maxlength="60"></label>
-    <label>Brought by<input name="from" value="${esc(g.from)}" maxlength="30"></label>
+    <label>Brought by<select name="from"><option value=""></option>${S.players.map(q => `<option value="${esc(q.id)}" ${giverOf(g) === q.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></label>
     <label>Swaps left<select name="left">${[2, 1, 0].map(n => `<option value="${n}" ${2 - g.steals === n ? 'selected' : ''}>${n === 0 ? '0 — locked' : n}</option>`).join('')}</select></label>` : '<p class="muted">No gift yet.</p>'}
     <div class="row"><button type="button" class="danger rm">Remove</button><span class="grow"></span><button type="button" class="ghost cancel">Cancel</button><button class="primary">Save</button></div>
   </form>`, m => {
@@ -1156,7 +1169,7 @@ function openEdit(id) {
       e.preventDefault();
       checkpoint();
       const nn = f.name.value.trim().slice(0, 24); if (nn) p.name = uniqueName(nn, p.id);
-      if (g) { g.name = f.gift.value.trim().slice(0, 60) || g.name; g.from = f.from.value.trim().slice(0, 30); g.steals = 2 - Number(f.left.value); }
+      if (g) { g.name = f.gift.value.trim().slice(0, 60) || g.name; g.fromId = f.from.value || null; g.from = g.fromId ? nm(g.fromId) : ''; g.steals = 2 - Number(f.left.value); }
       closeModal(); commit();
     });
   });

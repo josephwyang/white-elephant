@@ -22,7 +22,7 @@ window.WE = (() => {
     '😑','😶','😏','😒','🙄','😬','😌','😔','😪','😴','😕','😟','🙁','😮','😯','😲','😳','😦','😧','😨',
     '😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','😤','😠','🤔','🤨','🥺','🤗','🤭'];
 
-  const LOCK = '<svg class="ico-lock" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>';
+  const LOCK = '<svg class="ico-lock" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.75" y="10.5" width="12.5" height="10.5" rx="2.5"/><path d="M8.75 10.5V7.25a3.25 3.25 0 0 1 6.5 0v3.25"/></svg>';
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const html = str => { const t = document.createElement('template'); t.innerHTML = str.trim(); return t.content.firstElementChild; };

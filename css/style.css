@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797895863); mask-image: url(../assets/icons/gift-open.svg?v=1797895863); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797895952); mask-image: url(../assets/icons/gift-open.svg?v=1797895952); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -120,9 +120,7 @@ body.host { height: 100vh; overflow: hidden; }
 }
 .pcard.active .pc-front { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 32px -6px rgba(240,197,106,.45); }
 .pcard.fight .pc-front { border-color: var(--accent); }
-.pcard.locked .pc-front { background: linear-gradient(90deg, #3a1317, var(--red-bg)); border-color: var(--red-line); }
-.pcard.locked .pc-gift { color: #f1b7b9; }
-.pcard.locked .pc-num { color: #b8676b; }
+.pcard.locked .pc-gname, .pcard.locked .pc-lock { color: var(--red); }
 
 #main { position: relative; display: grid; grid-template-rows: 1fr auto auto; min-width: 0; min-height: 0; }
 #corner { position: absolute; top: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 16px 22px; }

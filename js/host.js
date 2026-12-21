@@ -211,7 +211,7 @@ function startGame() {
   S.gifts = [];
   S.phase = 'shuffle';
   commit();
-  later(4600, nextReveal);
+  later(3200, nextReveal);
 }
 
 function nextReveal() {
@@ -222,8 +222,10 @@ function nextReveal() {
   const id = next.id;
   S.phase = 'reveal'; S.revealPid = id; S.active = id;
   commit();
-  later(2600, () => { const p = P(id); if (p) { p.revealed = true; commit(); } });
-  later(4800, () => { if (S.phase === 'reveal') { S.phase = 'choose'; commit(); } });
+  const first = !S.players.some(p => p.revealed);
+  const flipAt = first ? 1200 : 2600;
+  later(flipAt, () => { const p = P(id); if (p) { p.revealed = true; commit(); } });
+  later(flipAt + 2200, () => { if (S.phase === 'reveal') { S.phase = 'choose'; commit(); } });
 }
 
 function chooseOpen() {
@@ -329,8 +331,31 @@ function differentGame() {
   S.die = { rollId: (S.die && S.die.rollId) || 0, rolling: false, face: null };
   commit();
 }
+// Tester: the first two players play a steal for a dummy gift; roles alternate each run.
+function startTest(type) {
+  if (S.phase !== 'lobby' || S.players.length < 2) return;
+  clearTimers(); history = [];
+  S.players.forEach(p => { p.revealed = false; p.giftId = null; });
+  const [a, b] = S.players;
+  a.revealed = b.revealed = true;
+  S.gifts = [{ id: 'test', name: 'Test gift', from: '', steals: 0 }];
+  b.giftId = 'test';
+  Object.assign(S, { order: S.players.map(p => p.id), active: a.id, blocked: null, chain: false, notice: '',
+    steal: { stealer: a.id, victim: b.id, gift: 'test' }, die: { rollId: 0, rolling: false, face: null }, phase: 'die' });
+  commit();
+  if (type) later(500, () => landDie(type));
+}
+function endTest() {
+  clearTimers(); history = [];
+  S.players.push(S.players.shift());
+  S.players.forEach(p => { p.revealed = false; p.giftId = null; });
+  Object.assign(S, { phase: 'lobby', steal: null, game: null, result: null, die: null, gifts: [], order: [], active: null, revealPid: null });
+  commit();
+}
+
 function continueResult() {
   if (S.phase !== 'result') return;
+  if (S.test) return endTest();
   checkpoint(); clearTimers();
   const { stealer, victim, gift } = S.steal;
   const g = G(gift);
@@ -893,13 +918,17 @@ function buildLobby(root) {
   const url = joinUrl();
   root.append(html(`<div class="lobby">
     <div class="lobby-left">
-      <h1 class="display">White<br>Elephant</h1>
+      <h1 class="display">${S.test ? 'Tester' : 'White<br>Elephant'}</h1>
       <div class="qr-card">${qrSvg(url)}</div>
       <div class="scan muted">Scan to join</div>
     </div>
     <div class="lobby-right"><div class="player-chips"></div></div>
-    <button class="primary xl start-btn">Everyone’s in</button></div>`));
-  $('.start-btn', root).addEventListener('click', startGame);
+    ${S.test ? `<div class="start-btn test-pick"><button class="primary" data-t="">Roll</button>${DIE_ORDER.map(k => `<button class="ghost" data-t="${k}">${esc(GAMES[k].name)}</button>`).join('')}</div>`
+      : '<button class="primary xl start-btn">Everyone’s in</button>'}</div>`));
+  $('.start-btn', root).addEventListener('click', e => {
+    if (!S.test) return startGame();
+    const b = e.target.closest('[data-t]'); if (b) startTest(b.dataset.t || null);
+  });
   $('.player-chips', root).addEventListener('click', e => { const x = e.target.closest('[data-rm]'); if (x) removePlayer(x.dataset.rm); });
   return () => {
     const chips = S.players.map(p => `<div class="chip ${online(p.id) ? 'on' : 'off'}"><span class="dot"></span>${esc(p.name)}<button class="x" data-rm="${esc(p.id)}" title="Remove">×</button></div>`).join('')
@@ -923,14 +952,14 @@ function buildShuffle(root) {
   let t = 0;
   const iv = setInterval(() => {
     t++;
-    const spread = Math.min(46, 900 / Math.max(n, 1));
+    const spread = Math.min(26, 520 / Math.max(n, 1));
     cards.forEach((c, i) => {
-      if (t > 9) {
+      if (t > 6) {
         const k = i - (n - 1) / 2;
         c.style.transform = `translate(-50%,-50%) translate(${k * spread}px, ${Math.abs(k) * 3}px) rotate(${k * 2.5}deg)`;
         c.style.zIndex = i;
       } else {
-        const x = (Math.random() - .5) * 620, y = (Math.random() - .5) * 240, r = (Math.random() - .5) * 60;
+        const x = (Math.random() - .5) * 280, y = (Math.random() - .5) * 110, r = (Math.random() - .5) * 40;
         c.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px) rotate(${r}deg)`;
         c.style.zIndex = Math.floor(Math.random() * n);
       }
@@ -980,12 +1009,12 @@ function buildRecord(root) {
     <h2 class="center">${esc(p.name)}</h2>
     <form class="panel-form">
       <label>Gift<input name="gift" maxlength="60" autocomplete="off" required></label>
-      <label>Brought by<select name="from"><option value=""></option>${opts}<option value="__other">Unknown</option></select></label>
+      <label>Brought by<select name="from"><option value=""></option>${opts}</select></label>
       <div class="row"><button type="button" class="ghost back">Back</button><span class="grow"></span><button class="primary">Save</button></div>
     </form></div>`));
   const f = $('form', root);
   setTimeout(() => f.gift.focus(), 60);
-  f.addEventListener('submit', e => { e.preventDefault(); const from = f.from.value === '__other' ? '' : f.from.value; saveGift(f.gift.value, from); });
+  f.addEventListener('submit', e => { e.preventDefault(); const from = f.from.value; saveGift(f.gift.value, from); });
   $('.back', root).addEventListener('click', backToChoose);
 }
 
@@ -1020,28 +1049,24 @@ function buildPick(root) {
 
 function buildDie(root) {
   const st = S.steal, gift = G(st.gift);
-  const allowed = allowedGames();
   root.append(html(`<div class="die-stage">
     <div class="eyebrow center">${esc(nm(st.stealer))} is stealing <b class="hl">${esc(gift ? gift.name : '')}</b> from ${esc(nm(st.victim))}</div>
     <h2 class="center die-title"></h2>
     <div class="die-holder"></div>
     <div class="die-actions"><button class="primary xl roll">Roll</button></div>
-    <div class="die-pick">${DIE_ORDER.map(k => `<button class="chip-btn" data-g="${k}" ${allowed.includes(k) ? '' : 'disabled title="Needs an audience"'}>${GAMES[k].icon} ${esc(GAMES[k].name)}</button>`).join('')}</div>
   </div>`));
   const die = WE.dieEl();
   $('.die-holder', root).append(die);
   WE.dieSet(die, 0, null);
   $('.roll', root).addEventListener('click', rollDie);
-  $('.die-pick', root).addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b && !b.disabled && S.die.face == null) landDie(b.dataset.g); });
   let last = -1;
   return () => {
     const d = S.die;
     if (d.rollId !== last) { last = d.rollId; requestAnimationFrame(() => WE.dieSet(die, d.rollId, d.face)); }
     const landed = d.face != null && !d.rolling;
     const k = DIE_ORDER[d.face];
-    $('.die-title', root).innerHTML = d.rolling ? 'Rolling…' : landed ? `${GAMES[k].icon} ${esc(GAMES[k].name)}!` : '';
+    $('.die-title', root).innerHTML = d.rolling ? 'Rolling…' : landed ? `${esc(GAMES[k].name)}!` : '';
     $('.roll', root).disabled = d.rolling || d.face != null;
-    $('.die-pick', root).classList.toggle('hidden', d.face != null);
   };
 }
 
@@ -1167,8 +1192,14 @@ function boot() {
   WE.lockdown();
   purgeExpired();
   const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '');
-  if (!room) { showHome(); return; }
+  const isTest = new URLSearchParams(location.search).has('test');
+  if (!room) {
+    if (isTest) { location.replace('?test=1&room=' + WE.roomCode()); return; }
+    showHome(); return;
+  }
   S = load(room) || fresh(room);
+  S.test = isTest;
+  if (S.test && !['lobby', 'die', 'intro', 'countdown', 'game', 'result'].includes(S.phase)) endTest();
   if (!S.used) S.used = {};
   resume();
   $('#btn-qr').addEventListener('click', openQr);

@@ -225,21 +225,26 @@ function sDie(r, v) {
   const st = v.steal;
   r.append(html(`<div class="p-screen center">
     <div class="p-eyebrow">${st.role === 'a' ? `Stealing ${esc(st.gift)} from ${esc(st.b)}` : `${esc(st.a)} wants your ${esc(st.gift)}!`}</div>
-    <div class="p-mid"><div class="die-holder"></div><div class="p-die-cap"></div></div>
-    <button class="primary xl roll ${st.role === 'a' ? '' : 'hidden'}">Roll</button></div>`));
-  const die = WE.dieEl(); die.classList.add('sm');
+    <div class="p-mid die-zone"><div class="die-holder"></div><div class="p-die-cap"></div></div></div>`));
+  const die = WE.dieEl(); die.classList.add('die-sm');
   $('.die-holder', r).append(die);
   WE.dieSet(die, 0, null);
-  $('.roll', r).addEventListener('click', e => { e.currentTarget.disabled = true; send({ t: 'roll' }); });
-  let last = -1;
+  let last = -1, sent = false;
+  const zone = $('.die-zone', r);
+  zone.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (st.role !== 'a' || sent || !zone.classList.contains('ready')) return;
+    sent = true; zone.classList.remove('ready'); buzz(30);
+    send({ t: 'roll' });
+  });
   if (st.role === 'b') buzz([200]);
   return v => {
     const d = v.die || {};
     if (d.rollId !== last) { last = d.rollId; requestAnimationFrame(() => WE.dieSet(die, d.rollId, d.face)); }
     const landed = d.face != null && !d.rolling, k = WE.DIE_ORDER[d.face];
-    $('.p-die-cap', r).innerHTML = d.rolling ? 'Rolling…' : landed ? `${GAMES[k].icon} ${esc(GAMES[k].name)}!`
-      : '';
-    $('.roll', r).disabled = d.rolling || d.face != null;
+    const canRoll = v.steal.role === 'a' && !sent && !d.rolling && d.face == null;
+    zone.classList.toggle('ready', canRoll);
+    $('.p-die-cap', r).innerHTML = d.rolling ? 'Rolling…' : landed ? `${esc(GAMES[k].name)}!` : canRoll ? 'Tap to roll' : '';
   };
 }
 

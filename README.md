@@ -24,7 +24,6 @@ Undo, QR and Home sit in the top-right corner and appear when you hover there.
 - **Click a player card** in the sidebar to edit their name, gift, giver, or swaps left, or to remove them.
 - **Undo** steps back one action, such as a mis-tap or wrong gift.
 - **Host overrides** (bottom bar during a mini-game): award the win to either player, restart the round, or pick a different game.
-- On the die screen you can choose a game yourself instead of rolling.
 - **QR** shows the join code again for late arrivals.
 - **Home** has a **New game** button that opens a new game at its own address (`?room=CODE`). Bookmark or keep that address. Going back to Home doesn't end the game.
 - Each game is saved in the laptop's browser for 12 hours after its last change. Refreshing its page picks up where you left off, and phones reconnect on their own.
@@ -40,6 +39,9 @@ Undo, QR and Home sit in the top-right corner and appear when you hover there.
 | ⚡ | Reaction | Ready, set, red, then green after 1–15 s. Timed on each phone (TV lag doesn't matter). Tapping early loses. |
 
 Feud is left off the die when nobody else is connected to be the audience.
+
+## Tester
+Open **`/test.html`** to try mini-games with two phones. Both phones scan the QR code. Then press a game's button, or **Roll** to roll the die from a phone. The first phone to join steals a dummy gift from the second, and the two swap roles each run. After the result, **Continue** brings you back to the picker.
 
 ## Adding your own questions
 Edit **`js/content.js`**. It holds the trivia questions, unscramble words, rebus puzzles (put images in `assets/rebus/`) and feud prompts.

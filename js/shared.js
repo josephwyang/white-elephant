@@ -72,7 +72,7 @@ window.WE = (() => {
   // ── the die ──
   function dieEl() {
     const faces = DIE_ORDER.map((k, i) =>
-      `<div class="face f${i}"><span class="fi">${GAMES[k].icon}</span><span class="fn">${esc(GAMES[k].name)}</span></div>`).join('');
+      `<div class="face f${i}"><span class="fn">${esc(GAMES[k].name)}</span></div>`).join('');
     return html(`<div class="die-wrap"><div class="die">${faces}</div></div>`);
   }
   function dieSet(el, rollId, face) {

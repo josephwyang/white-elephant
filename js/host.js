@@ -656,9 +656,6 @@ HG.memory = {
   },
 };
 
-// TEMP for layout testing: a lone crowd member is drawn this many times. Set to 0 (or delete) to turn off.
-const FEUD_DEMO_REPEAT = 10;
-
 HG.feud = {
   parts(g) { return [g.a, g.b, ...g.aud]; },
   // loose match, or both answers fall in the same listed group for this prompt (couch = sofa)
@@ -754,7 +751,7 @@ HG.feud = {
       <div class="feud-duel">${big(g.a)}<div class="duel-vs">vs</div>${big(g.b)}</div>
       <div class="feud-aud-head"><span class="eyebrow">the crowd</span><span class="feud-hint muted"></span></div>
       <div class="feud-tie hidden"><button class="primary feud-accept">lock in answers</button></div>
-      <div class="feud-aud">${(FEUD_DEMO_REPEAT && g.order.length === 1 ? Array(FEUD_DEMO_REPEAT).fill(g.order[0]) : g.order).map(id => `<div class="fcard small" data-id="${esc(id)}">
+      <div class="feud-aud">${g.order.map(id => `<div class="fcard small" data-id="${esc(id)}">
         <div class="fc-name">${esc(nm(id))}</div><div class="fc-state"></div><div class="fc-answer"></div><div class="fc-match"></div></div>`).join('')
         || '<div class="muted">no audience connected.</div>'}</div>
 </div>`));

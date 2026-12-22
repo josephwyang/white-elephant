@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797913662); mask-image: url(../assets/icons/gift-open.svg?v=1797913662); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797913723); mask-image: url(../assets/icons/gift-open.svg?v=1797913723); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -532,3 +532,5 @@ body.player #app { display: block; height: auto; min-height: 100dvh; }
 
 /* host's decision buttons: bottom centre of the stage, just above the players strip */
 .feud-tie { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; align-items: center; justify-content: center; gap: 12px; z-index: 3; }
+
+.fcard .fc-answer.none { color: var(--muted); font-style: italic; font-weight: 500; }

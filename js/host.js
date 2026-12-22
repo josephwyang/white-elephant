@@ -788,7 +788,9 @@ HG.feud = {
           el.classList.toggle('shown', g.showAB);
           el.classList.toggle('win', g.winner === id);
           $('.fc-state', el).innerHTML = g.stage === 'answer' ? (a && a.locked ? `${LOCK} locked in` : 'thinking…') : '';
-          $('.fc-answer', el).textContent = g.showAB ? ((g.void || {})[id] ? '— already taken —' : a && a.text.trim() ? a.text : '— no answer —') : '';
+          const real = !(g.void || {})[id] && a && a.text.trim();
+          $('.fc-answer', el).textContent = g.showAB ? ((g.void || {})[id] ? 'already taken' : real ? a.text : 'no answer') : '';
+          $('.fc-answer', el).classList.toggle('none', g.showAB && !real);
           $('.fc-score', el).textContent = id === g.a ? sc.a : sc.b;
         }
         $$('.fcard.small', root).forEach(el => {
@@ -798,7 +800,8 @@ HG.feud = {
           el.classList.toggle('shown', shown);
           el.classList.toggle('hit', shown && !!m);
           $('.fc-state', el).innerHTML = g.stage === 'answer' ? (a && a.locked ? `${LOCK} locked` : '…') : '';
-          $('.fc-answer', el).textContent = shown ? (a && a.text.trim() ? a.text : '— no answer —') : '';
+          $('.fc-answer', el).textContent = shown ? (a && a.text.trim() ? a.text : 'no answer') : '';
+          $('.fc-answer', el).classList.toggle('none', shown && !(a && a.text.trim()));
           $('.fc-match', el).textContent = shown ? (m ? m.split('').map(k => `+1 ${nm(k === 'a' ? g.a : g.b)}`).join('  ') : 'no match') : '';
         });
         const deciding = g.stage === 'tally' && !g.winner;

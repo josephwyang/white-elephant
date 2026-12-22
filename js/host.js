@@ -657,7 +657,7 @@ HG.memory = {
 };
 
 // TEMP for layout testing: a lone crowd member is drawn this many times. Set to 0 (or delete) to turn off.
-const FEUD_DEMO_REPEAT = 8;
+const FEUD_DEMO_REPEAT = 10;
 
 HG.feud = {
   parts(g) { return [g.a, g.b, ...g.aud]; },

@@ -749,7 +749,7 @@ HG.feud = {
         <div class="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="t-bg"/><circle cx="22" cy="22" r="19" class="t-fg"/></svg><span class="t-num">30</span></div></div>
       <div class="feud-duel">${big(g.a)}<div class="duel-vs">vs</div>${big(g.b)}</div>
       <div class="feud-aud-head"><span class="eyebrow">the crowd</span><span class="feud-hint muted"></span></div>
-      <div class="feud-tie hidden"><span class="feud-verdict"></span><button class="ghost feud-next">new question</button><button class="primary feud-accept">accept</button></div>
+      <div class="feud-tie hidden"><button class="ghost feud-next">new question</button><button class="primary feud-accept">accept</button></div>
       <div class="feud-aud">${g.order.map(id => `<div class="fcard small" data-id="${esc(id)}">
         <div class="fc-name">${esc(nm(id))}</div><div class="fc-state"></div><div class="fc-answer"></div><div class="fc-match"></div></div>`).join('')
         || '<div class="muted">no audience connected.</div>'}</div>
@@ -805,8 +805,6 @@ HG.feud = {
         $('.feud-tie', root).classList.toggle('hidden', !deciding);
         if (deciding) {
           const lead = sc.a === sc.b ? null : sc.a > sc.b ? g.a : g.b;
-          $('.feud-verdict', root).textContent = lead ? `${nm(lead)} leads ${Math.max(sc.a, sc.b)}–${Math.min(sc.a, sc.b)} · click a crowd card to fix a match`
-            : `tied ${sc.a}–${sc.b} · click a crowd card to fix a match`;
           $('.feud-accept', root).classList.toggle('hidden', !lead);
           $('.feud-accept', root).textContent = lead ? `${nm(lead)} wins` : 'accept';
         }

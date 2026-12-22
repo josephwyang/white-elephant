@@ -728,7 +728,7 @@ HG.feud = {
     if (!g || g.type !== 'feud' || g.stage !== 'tally' || g.winner) return;
     const sc = this.scores(g);
     if (sc.a !== sc.b) finish(sc.a > sc.b ? g.a : g.b);
-    else { toast('tied — new question'); this.tie(); }
+    else this.tie();
   },
   // host pressed "new question": a tie counts toward the rock-paper-scissors fallback
   tie() {
@@ -738,8 +738,8 @@ HG.feud = {
     checkpoint();
     const sc = this.scores(g);
     if (sc.a === sc.b) g.ties = (g.ties || 0) + 1;
-    if (g.ties >= 3) { g.type = 'rps'; toast('three ties — rock paper scissors!'); }
-    newRound();
+    if (g.ties >= 3) g.type = 'rps';
+    countIn();   // 3-2-1 before the next question (or the rock paper scissors decider)
   },
   build(root) {
     const g = S.game;
@@ -848,7 +848,7 @@ HG.reaction = {
     else if (rb === 'early') w = g.a;
     else if (ra !== rb) w = ra < rb ? g.a : g.b;
     if (w) finish(w);
-    else { commit(); const ok = roundOk(g, g.round); toast('dead heat — again!'); later(2500, () => { if (ok()) newRound(); }); }
+    else { commit(); const ok = roundOk(g, g.round); later(2500, () => { if (ok()) countIn(); }); }
   },
   build(root) {
     root.append(html(`<div class="g-react">${gameHead()}<div class="rpanel"><div class="rp-big"></div></div><div class="duel"></div></div>`));

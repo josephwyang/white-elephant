@@ -722,12 +722,13 @@ HG.feud = {
     g.order.slice(0, g.revealN).forEach(id => { const m = g.match[id] || ''; if (m.includes('a')) a++; if (m.includes('b')) b++; });
     return { a, b };
   },
-  // host pressed "accept": the higher score wins (only offered when someone is ahead)
+  // host fixed any matches and pressed "lock in answers": the higher score wins, a tie asks a new question
   accept() {
     const g = S.game;
     if (!g || g.type !== 'feud' || g.stage !== 'tally' || g.winner) return;
     const sc = this.scores(g);
     if (sc.a !== sc.b) finish(sc.a > sc.b ? g.a : g.b);
+    else { toast('tied — new question'); this.tie(); }
   },
   // host pressed "new question": a tie counts toward the rock-paper-scissors fallback
   tie() {
@@ -749,13 +750,12 @@ HG.feud = {
         <div class="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="t-bg"/><circle cx="22" cy="22" r="19" class="t-fg"/></svg><span class="t-num">30</span></div></div>
       <div class="feud-duel">${big(g.a)}<div class="duel-vs">vs</div>${big(g.b)}</div>
       <div class="feud-aud-head"><span class="eyebrow">the crowd</span><span class="feud-hint muted"></span></div>
-      <div class="feud-tie hidden"><button class="ghost feud-next">new question</button><button class="primary feud-accept">accept</button></div>
+      <div class="feud-tie hidden"><button class="primary feud-accept">lock in answers</button></div>
       <div class="feud-aud">${g.order.map(id => `<div class="fcard small" data-id="${esc(id)}">
         <div class="fc-name">${esc(nm(id))}</div><div class="fc-state"></div><div class="fc-answer"></div><div class="fc-match"></div></div>`).join('')
         || '<div class="muted">no audience connected.</div>'}</div>
 </div>`));
     const cycle = ['', 'a', 'b'];
-    $('.feud-next', root).addEventListener('click', () => HG.feud.tie());
     $('.feud-accept', root).addEventListener('click', () => HG.feud.accept());
     $('.feud-aud', root).addEventListener('click', e => {
       const card = e.target.closest('.fcard'); const g = S.game;
@@ -803,11 +803,6 @@ HG.feud = {
         });
         const deciding = g.stage === 'tally' && !g.winner;
         $('.feud-tie', root).classList.toggle('hidden', !deciding);
-        if (deciding) {
-          const lead = sc.a === sc.b ? null : sc.a > sc.b ? g.a : g.b;
-          $('.feud-accept', root).classList.toggle('hidden', !lead);
-          $('.feud-accept', root).textContent = lead ? `${nm(lead)} wins` : 'accept';
-        }
         $('.feud-hint', root).textContent = g.stage === 'answer'
           ? `${HG.feud.parts(g).filter(id => g.ans[id] && g.ans[id].locked).length} / ${HG.feud.parts(g).length} locked in`
           : '';

@@ -157,6 +157,12 @@ function handle(conn, m) {
   }
 }
 
+// the gift name inside the status line, so phones can colour it like the TV does
+function statusGift() {
+  if (S.steal && ['die', 'intro', 'countdown', 'game', 'result'].includes(S.phase)) return (G(S.steal.gift) || {}).name || '';
+  if (S.phase === 'opened') return (G(S.lastGift) || {}).name || '';
+  return '';
+}
 function statusLine() {
   const a = S.active ? nm(S.active) : '';
   const st = S.steal, gname = st ? (G(st.gift) || {}).name : '';
@@ -168,7 +174,7 @@ function statusLine() {
     case 'record': return `${a} is opening a gift`;
     case 'opened': { const g = G(S.lastGift); return g ? `${a} opened ${g.name}` : ''; }
     case 'pick': return `${a} is about to steal…`;
-    case 'die': return `${nm(st.stealer)} is coming for ${nm(st.victim)}’s ${gname}`;
+    case 'die': return `${nm(st.stealer)} is stealing ${gname} from ${nm(st.victim)}`;
     case 'intro': case 'countdown': case 'game': return `${nm(st.stealer)} vs ${nm(st.victim)} — ${GAMES[S.game.type].name}`;
     case 'result': return S.result.winner === st.stealer ? `${nm(st.stealer)} stole the ${gname}` : `${nm(st.victim)} kept the ${gname}`;
     case 'over': return 'that’s a wrap!';
@@ -181,7 +187,7 @@ function viewFor(pid) {
   if (!p) return null;
   const g = giftOf(p);
   const isActive = S.active === pid && ['choose', 'record', 'pick', 'opened'].includes(S.phase);
-  const v = { phase: S.phase, now: Date.now(), status: statusLine(), me: { name: p.name, gift: g ? giftPub(g) : null },
+  const v = { phase: S.phase, now: Date.now(), status: statusLine(), statusGift: statusGift(), me: { name: p.name, gift: g ? giftPub(g) : null },
     isActive, notice: isActive ? S.notice : '', canBack: S.phase === 'record' && !S.mustOpen };
   if (isActive && S.phase === 'choose') v.canSteal = anyStealable();
   if (isActive && S.phase === 'pick') v.options = stealTargets().map(q => {

@@ -124,7 +124,7 @@ function screenFor(v) {
   if (ph === 'choose' && v.isActive) return { key: 'choose', build: sChoose };
   if (ph === 'record' && v.isActive) return { key: 'opening', build: sOpening };
   if (ph === 'pick' && v.isActive) return { key: 'pick', build: sPick };
-  if (ph === 'die' && st && st.role) return { key: 'die', build: sDie };
+  if (ph === 'die' && st && st.role === 'a') return { key: 'die', build: sDie };   // only the spinner gets the wheel
   if ((ph === 'intro' || ph === 'countdown') && gm && gm.role) return { key: 'ready-' + gm.type, build: sReady };
   if (ph === 'game' && gm && gm.role && PG[gm.type] && (gm.role !== 'aud' || gm.type === 'feud'))
     return { key: `g-${gm.type}-${gm.round}`, build: PG[gm.type] };
@@ -180,7 +180,10 @@ function sWatch(r) {
     <div class="p-mid"><div class="p-status"></div></div><div class="p-giftwrap"></div></div>`));
   return v => {
     $('.p-me', r).textContent = v.me.name;
-    $('.p-status', r).textContent = v.status || '';
+    // gift name in yellow, like the TV
+    const st = esc(v.status || ''), gn = v.statusGift ? esc(v.statusGift) : '';
+    const i = gn ? st.lastIndexOf(gn) : -1;
+    $('.p-status', r).innerHTML = i < 0 ? st : `${st.slice(0, i)}<b class="hl">${gn}</b>${st.slice(i + gn.length)}`;
     const h = giftCard(v.me.gift), w = $('.p-giftwrap', r);
     if (w._h !== h) { w.innerHTML = h; w._h = h; }
   };
@@ -229,7 +232,7 @@ function sPick(r) {
 function sDie(r, v) {
   const st = v.steal;
   r.append(html(`<div class="p-screen center">
-    <div class="p-eyebrow">${st.role === 'a' ? `stealing ${esc(st.gift)} from ${esc(st.b)}` : `${esc(st.a)} wants your ${esc(st.gift)}!`}</div>
+    <div class="p-eyebrow">stealing <b class="hl">${esc(st.gift)}</b> from ${esc(st.b)}</div>
     <div class="p-mid die-zone"><div class="die-holder"></div><div class="p-die-cap"></div></div>
     <div class="p-pick-game hidden">${WE.WHEEL.filter(k => k !== 'choice').map(k => `<button class="pg-btn pg-${k}" data-g="${k}">${esc(GAMES[k].name)}</button>`).join('')}</div></div>`));
   const wheel = WE.wheelEl(); wheel.classList.add('wheel-sm');
@@ -268,8 +271,8 @@ function sDie(r, v) {
 
 function sReady(r, v) {
   const info = GAMES[v.game.type];
-  const roleTxt = v.game.role === 'a' ? `stealing <b>${esc(v.steal.gift)}</b> from ${esc(v.steal.b)}`
-    : v.game.role === 'b' ? `defending <b>${esc(v.steal.gift)}</b> from ${esc(v.steal.a)}`
+  const roleTxt = v.game.role === 'a' ? `stealing <b class="hl">${esc(v.steal.gift)}</b> from ${esc(v.steal.b)}`
+    : v.game.role === 'b' ? `defending <b class="hl">${esc(v.steal.gift)}</b> from ${esc(v.steal.a)}`
     : 'audience';
   r.append(html(`<div class="p-screen center"><div class="p-mid">
     <h1 class="p-title">${esc(info.name)}</h1>

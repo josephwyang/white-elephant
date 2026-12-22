@@ -187,7 +187,9 @@ function viewFor(pid) {
   if (!p) return null;
   const g = giftOf(p);
   const isActive = S.active === pid && ['choose', 'record', 'pick', 'opened'].includes(S.phase);
-  const v = { phase: S.phase, now: Date.now(), status: statusLine(), statusGift: statusGift(), me: { name: p.name, gift: g ? giftPub(g) : null },
+  // the defender gets their own line while the stealer spins
+  const defending = S.phase === 'die' && S.steal && pid === S.steal.victim;
+  const v = { phase: S.phase, now: Date.now(), status: defending ? `get ready to protect your ${(G(S.steal.gift) || {}).name || 'gift'}` : statusLine(), statusGift: statusGift(), me: { name: p.name, gift: g ? giftPub(g) : null },
     isActive, notice: isActive ? S.notice : '', canBack: S.phase === 'record' && !S.mustOpen };
   if (isActive && S.phase === 'choose') v.canSteal = anyStealable();
   if (isActive && S.phase === 'pick') v.options = stealTargets().map(q => {

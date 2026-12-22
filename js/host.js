@@ -799,7 +799,7 @@ HG.feud = {
           el.classList.toggle('locked', !!(a && a.locked));
           el.classList.toggle('shown', shown);
           el.classList.toggle('hit', shown && !!m);
-          $('.fc-state', el).innerHTML = g.stage === 'answer' ? (a && a.locked ? `${LOCK} locked` : '…') : '';
+          $('.fc-state', el).innerHTML = g.stage === 'answer' ? (a && a.locked ? `${LOCK} locked` : '<i>typing</i>') : '';
           $('.fc-answer', el).textContent = shown ? (a && a.text.trim() ? a.text : 'no answer') : '';
           $('.fc-answer', el).classList.toggle('none', shown && !(a && a.text.trim()));
           $('.fc-match', el).textContent = shown ? (m ? m.split('').map(k => `+1 ${nm(k === 'a' ? g.a : g.b)}`).join('  ') : 'no match') : '';

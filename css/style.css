@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797915868); mask-image: url(../assets/icons/gift-open.svg?v=1797915868); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1797990834); mask-image: url(../assets/icons/gift-open.svg?v=1797990834); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -266,7 +266,7 @@ body.host { height: 100vh; overflow: hidden; }
 .oi-name { font-size: 13px; color: var(--muted); letter-spacing: .1em; font-weight: 600; }
 .oi-gift { font-size: 20px; font-weight: 700; margin-top: 4px; }
 .oi-from { font-size: 13px; color: var(--muted); margin-top: 2px; }
-.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti { position: fixed; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; }
 .confetti i { position: absolute; top: -20px; width: 8px; height: 14px; border-radius: 2px; animation: fall linear infinite; opacity: .9; }
 @keyframes fall { to { transform: translateY(110vh) rotate(var(--r)); } }
 

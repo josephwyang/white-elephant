@@ -926,6 +926,8 @@ function render() {
   renderControls();
   renderBanner();
   renderBrought();
+  // confetti lives on <body> so it covers the whole window; clear it once the end screen is gone
+  if (S.phase !== 'over') document.querySelectorAll('body > .confetti').forEach(e => e.remove());
 }
 
 // Bottom strip: everyone's gift; greyed out once the gift they brought has been opened.
@@ -1256,10 +1258,11 @@ function buildOver(root) {
     <div class="over-grid">${S.order.map(P).filter(Boolean).map(p => { const g = giftOf(p); return `
       <div class="over-item ${g && isLocked(g) ? 'locked' : ''}"><div class="oi-name">${esc(p.name)}</div><div class="oi-gift">${g ? esc(g.name) : '—'}</div>${g && g.from ? `<div class="oi-from">from ${esc(g.from)}</div>` : ''}</div>`; }).join('')}
     </div></div>`));
-  confetti(root);
+  confetti();
 }
 
-function confetti(root) {
+function confetti() {
+  document.querySelectorAll('body > .confetti').forEach(e => e.remove());
   const layer = html('<div class="confetti"></div>');
   const colors = ['#f0c56a', '#e5484d', '#3dd68c', '#6ea8fe', '#f3f2ef'];
   for (let i = 0; i < 90; i++) {
@@ -1271,7 +1274,7 @@ function confetti(root) {
     s.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
     layer.append(s);
   }
-  root.append(layer);
+  document.body.append(layer);
 }
 
 // ───────────────────────── modals / toast ─────────────────────────

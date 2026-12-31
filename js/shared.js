@@ -6,10 +6,12 @@ window.WE = (() => {
   const PEER_OPTS = { debug: 1 };
 
   const GAMES = {
-    trivia:     { name: 'trivia',       rules: 'answer on your phone. first correct answer wins — one guess each.' },
+    trivia:     { name: 'trivia',       rules: 'answer on your phone. first correct answer wins — one guess each.',
+                  groupRules: 'answer on your phone, one guess each. first correct answer gets the point. first to 3 points wins.' },
     unscramble: { name: 'unscramble',   rules: 'unscramble the word and type it in. first correct answer wins.' },
     rebus:      { name: 'rebus',        rules: 'what word or phrase is the picture hinting at? first correct answer wins.' },
-    memory:     { name: 'memory match', rules: 'flip cards to find all 10 matching faces. first to clear the board wins.' },
+    memory:     { name: 'memory match', rules: 'flip cards to find all 10 matching faces. first to clear the board wins.',
+                  groupRules: 'flip cards to find all 10 matching faces. everyone gets to finish. fastest time wins.' },
     feud:       { name: 'family feud',         rules: 'everyone answers the prompt. you get a point for every audience member who matches you.' },
     reaction:   { name: 'reaction',     rules: 'watch your phone. tap the instant it turns green. tap early and you lose.' },
     rps:        { name: 'rock paper scissors', rules: 'three ties in a row. settle it the old-fashioned way.' },
@@ -31,6 +33,10 @@ window.WE = (() => {
   const uid = (n = 10) => rand(n, 'abcdefghijklmnopqrstuvwxyz0123456789');
   const roomCode = () => rand(5, 'BCDFGHJKLMNPQRSTVWXZ');
   const pips = left => `<span class="pips">${[0, 1].map(i => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span>`;
+
+  const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  // 42.3s, 1:05.3
+  const clock = ms => { const t = Math.round(ms / 100), m = Math.floor(t / 600), s = (t % 600) / 10; return m ? `${m}:${s.toFixed(1).padStart(4, '0')}` : `${s.toFixed(1)}s`; };
 
   // ── answer matching ──
   const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -197,6 +203,6 @@ window.WE = (() => {
     document.addEventListener('contextmenu', e => { if (!editable(e.target)) e.preventDefault(); });
   }
 
-  return { PEER_PREFIX, PEER_OPTS, GAMES, DIE_ORDER, FACES, LOCK, esc, html, shuffle, uid, roomCode, pips,
+  return { PEER_PREFIX, PEER_OPTS, GAMES, DIE_ORDER, FACES, LOCK, esc, html, shuffle, uid, roomCode, pips, ord, clock,
     norm, squash, nearly, hintMask, feudMatch, feudScore, feudSame, feudStrength, scramble, WHEEL, SECTOR, wheelEl, wheelSet, lockdown };
 })();

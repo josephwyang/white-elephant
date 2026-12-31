@@ -46,8 +46,8 @@ Family Feud is skipped on the wheel (and greyed out for Player's choice) when no
 Open **`/arcade.html`** to play any mini-game on its own. Phones scan the QR code. Click names on the TV to choose who plays (or the dice to pick two at random), then press a game's button (everyone playing taps **ready** to start it), or **spin** to spin the wheel from a phone.
 
 - **Two selected:** the first one you click steals a dummy gift from the second, and the two swap roles each run.
-- **Three or more selected:** **reaction**, **unscramble** and **rebus** are available, and everyone plays at once. In reaction the fastest tap wins, and tapping early knocks you out while the rest play on. In the other two the first correct answer wins, and a rebus is skipped once everyone votes to skip.
-- **Nobody selected:** the first two phones play, or everyone connected for reaction, unscramble and rebus.
+- **Three or more selected:** every game except **family feud** is available, and everyone plays at once. In reaction the fastest tap wins, and tapping early knocks you out while the rest play on. In unscramble and rebus the first correct answer wins, and a rebus is skipped once everyone votes to skip. Trivia is first to 3 points: the first correct answer to each question takes the point, with 20 seconds per question. In memory match everyone gets to finish, then the TV ranks them by time (press **show results now** to stop waiting).
+- **Nobody selected:** the first two phones play, or everyone connected for the games a group can play.
 
  The result stays on the TV until you press **play again** (same players, another round) or **done** (back to the game buttons).
 

@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1798696462); mask-image: url(../assets/icons/gift-open.svg?v=1798696462); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1798698121); mask-image: url(../assets/icons/gift-open.svg?v=1798698121); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -323,6 +323,18 @@ body.host { height: 100vh; overflow: hidden; }
 .choice.correct { background: var(--green-bg); border-color: var(--green); }
 .choice.correct b { background: var(--green); color: #052; }
 .choice.wrong { background: var(--red-bg); border-color: var(--red-line); }
+/* group trivia: tighter, with a time bar and points on each card */
+.g-trivia.group .game-head { margin-bottom: 18px; }
+.g-trivia.group .q-text { margin-bottom: 18px; }
+.g-trivia.group .choice { padding: 15px 20px; }
+.g-trivia.group .ch-t { flex: 0 1 auto; }
+.g-trivia.group .ch-who { flex: 1; text-align: right; }
+.q-time { width: min(100%, 980px); height: 6px; margin: 0 auto 18px; border-radius: 99px; background: var(--panel-2); overflow: hidden; transition: opacity .2s; }
+.q-time i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.q-time.off { opacity: 0; }
+.dp-score { display: flex; justify-content: center; gap: 6px; margin: 6px 0; }
+.dp-score i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--dim); }
+.dp-score i.on { background: var(--accent); border-color: var(--accent); }
 .text-reveal { font-size: 28px; font-weight: 700; color: var(--green); min-height: 1.3em; }
 
 /* race games */
@@ -365,6 +377,25 @@ body.host { height: 100vh; overflow: hidden; }
 .mb-pairs { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .mgrid { display: grid; gap: 8px; }
 .mgrid.host { grid-template-columns: repeat(4, clamp(52px, 11vh, 112px)); justify-content: center; }
+/* group memory: every board on screen, sized to fit; then the ranking */
+.g-memory.group .game-head { margin-bottom: 16px; }
+.g-memory.group .mboards { grid-template-columns: repeat(var(--cols), auto); justify-content: center; gap: 12px; }
+.g-memory.group .mboard { padding: 10px 14px; border-radius: 16px; min-width: 0; }
+.g-memory.group .mb-head { margin-bottom: 8px; gap: 10px; }
+.g-memory.group .mb-name { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-memory.group .mb-pairs { font-size: 13px; white-space: nowrap; }
+.g-memory.group .mboard.won .mb-pairs { color: var(--green); }
+.g-memory.group .mboard { --cell: max(14px, min((((100vh - 300px) / var(--rows)) - 66px) / 5 - 4px, (((100vw - 500px) / var(--cols)) - 42px) / 4 - 4px)); width: calc(var(--cell) * 4 + 42px); }
+.g-memory.group .mgrid { grid-template-columns: repeat(4, var(--cell)); gap: 4px; }
+.g-memory.group .mcell { border-radius: 7px; }
+.g-memory.group .mcell .em { font-size: calc(var(--cell) * .62); }
+.ranking { display: grid; grid-auto-flow: column; gap: 8px 16px; justify-content: center; }
+.rk { display: flex; align-items: center; gap: 18px; width: min(460px, 36vw); padding: 10px 20px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); font-size: 20px; }
+.rk-n { width: 2.4em; color: var(--muted); font-weight: 700; }
+.rk-name { flex: 1; font-weight: 800; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-t { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rk.first { background: var(--green-bg); border-color: var(--green); }
+.rk.first .rk-n, .rk.first .rk-t { color: var(--green); }
 .mgrid.phone { grid-template-columns: repeat(4, 1fr); gap: 8px; flex: 1; align-content: center; }
 .mcell { aspect-ratio: 1 / 1; border-radius: 12px; display: grid; place-items: center; background: repeating-linear-gradient(45deg, #232631 0 6px, #1c1f27 6px 12px); border: 1px solid var(--line-2); transition: transform .25s var(--ease), background .2s; }
 .mcell .em { font-size: clamp(20px, 2.4vw, 40px); opacity: 0; transform: scale(.5); transition: opacity .15s, transform .25s var(--ease); line-height: 1; }

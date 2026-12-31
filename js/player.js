@@ -277,7 +277,7 @@ function sReady(r, v) {
     : 'audience';
   r.append(html(`<div class="p-screen center"><div class="p-mid">
     <h1 class="p-title">${esc(info.name)}</h1>
-    <p class="p-sub">${esc(info.rules)}</p><p class="p-role">${roleTxt}</p></div>
+    <p class="p-sub">${esc((v.game.role === 'p' && info.groupRules) || info.rules)}</p><p class="p-role">${roleTxt}</p></div>
     <div class="p-ready-wrap">${v.game.role !== 'aud' ? '<button class="primary xl p-ready">ready</button>' : ''}
     <p class="p-sub p-wait"></p></div>
     <div class="p-count"></div></div>`));
@@ -324,7 +324,7 @@ const PG = {};
 
 PG.trivia = (r, v) => {
   const g = v.game;
-  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">trivia</div><h2 class="p-q">${esc(g.q)}</h2>
+  r.append(html(`<div class="p-screen p-game"><div class="p-eyebrow">trivia${g.target ? ' · <span class="p-points"></span>' : ''}</div><h2 class="p-q">${esc(g.q)}</h2>
     ${g.choices ? `<div class="p-choices">${g.choices.map((c, i) => `<button class="p-choice" data-i="${i}"><b>${'ABCDEF'[i]}</b><span>${esc(c)}</span></button>`).join('')}</div>`
       : `<form class="p-form"><input name="a" placeholder="your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="primary xl">submit</button></form>`}
     <div class="p-feedback"></div></div>`));
@@ -348,6 +348,17 @@ PG.trivia = (r, v) => {
         b.classList.toggle('picked', !!g.mine && g.mine.v === i);
         b.classList.toggle('correct', g.correct === i);
       });
+    }
+    if (g.target) {   // group: points over several questions
+      $('.p-points', r).textContent = `${g.score} of ${g.target} points`;
+      const over = g.stage === 'reveal' || g.winner, mineOk = g.point && g.point.you;
+      $$('.p-choice', r).forEach(b => { if (over) b.disabled = true; });
+      fb.textContent = g.winner ? (g.winner.you ? 'you win!' : `${g.winner.name} wins`)
+        : mineOk ? '✓ correct! +1' : g.point ? `${g.point.name} got it first`
+        : over ? (g.mine ? '✗ wrong' : 'time’s up') : g.mine ? '✗ wrong' : '';
+      const good = g.winner ? g.winner.you : mineOk;
+      fb.classList.toggle('good', !!good); fb.classList.toggle('bad', !good);
+      return;
     }
     const other = g.winner && !g.winner.you ? g.winner.name : '';
     if (g.choices && g.winner) $$('.p-choice', r).forEach(b => { b.disabled = true; });
@@ -453,7 +464,17 @@ PG.memory = (r, v) => {
     sync();
   });
   return v => {
-    const w = v.game.winner; if (!w) return;
+    const w = v.game.winner, g = v.game;
+    if (g.of) {   // group: everyone plays on until they finish
+      if (!w && g.time == null) return;
+      done = true;
+      const mine = g.time != null ? `${WE.ord(g.place)} of ${g.of} · ${WE.clock(g.time)}` : `${WE.ord(g.place)} of ${g.of}`;
+      const fb = $('.p-feedback', r);
+      fb.textContent = w ? (w.you ? `✓ you won · ${mine}` : `${mine} · ${w.name} won`) : `✓ done! ${mine}`;
+      fb.classList.toggle('good', !w || w.you); fb.classList.toggle('bad', !!w && !w.you);
+      return;
+    }
+    if (!w) return;
     done = true;
     const fb = $('.p-feedback', r);
     fb.textContent = w.you ? '✓ you won' : `${w.name} won`;
@@ -543,9 +564,8 @@ PG.reaction = (r, v) => {
       }
       if (g.stage === 'done' && g.of) {   // group game: show where you came
         clearTimeout(greenT); tapped = true;   // ignore taps on the results
-        const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10] || 'th');
         set('done', g.winner ? (g.winner.you ? 'you win!' : `${g.winner.name} wins`) : 'tie — again!',
-          g.mine === 'early' ? 'too early' : g.place ? `${g.mine} ms   ·   ${ord(g.place)} of ${g.of}` : g.mine == null ? '' : 'no tap');
+          g.mine === 'early' ? 'too early' : g.place ? `${g.mine} ms   ·   ${WE.ord(g.place)} of ${g.of}` : g.mine == null ? '' : 'no tap');
       } else if (g.stage === 'done' && g.res) {
         clearTimeout(greenT); tapped = true;   // ignore taps on the results
         const fmt = x => x.r === 'early' ? 'too early' : x.r == null ? '—' : x.r >= 9999 ? 'no tap' : `${x.r} ms`;

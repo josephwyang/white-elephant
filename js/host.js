@@ -371,7 +371,7 @@ function playAgain() {
   const g = S.game;
   if (!S.test || S.phase !== 'game' || !g || !g.winner) return;
   if (g.type === 'rps') g.type = 'feud';   // rps only ever settles a feud
-  g.ties = 0; g.winner = null;
+  g.ties = 0; g.winner = null; g.score = {};
   countIn();
 }
 function award(id) {
@@ -414,7 +414,7 @@ function randomPair() {
   S.sel = pair;
   commit();
 }
-const GROUP_GAMES = ['reaction', 'unscramble', 'rebus'];   // any number can play these at once
+const GROUP_GAMES = ['reaction', 'unscramble', 'rebus', 'trivia', 'memory'];   // any number can play these at once
 // Who would play this game right now (null = the selection doesn't fit it).
 // Nobody selected: the first two players, or everyone connected for a group game.
 function testPlayers(type) {
@@ -502,7 +502,7 @@ function resume() {
       if (S.test && g.winner) break;   // keep the results up through a refresh
       S.phase = 'intro';
       S.game = { type: g.type, a: g.a, b: g.b, round: g.round || 0, ties: g.ties || 0 };
-      if (g.group) S.game.group = g.group;
+      if (g.group) { S.game.group = g.group; S.game.score = g.score || {}; }
       break;
     }
   }
@@ -538,15 +538,15 @@ function pick(kind) {
 // ───────────────────────── mini-games (host side) ─────────────────────────
 function gameHead() {
   const g = S.game, info = GAMES[g.type], gift = G(S.steal.gift);
-  if (g.group) return `<div class="game-head"><span class="gh-game">${esc(info.name)}</span><span class="gh-sep"></span><span>${g.group.length} players</span></div>`;
+  if (g.group) return `<div class="game-head"><span class="gh-game">${esc(info.name)}</span><span class="gh-sep"></span><span>${g.group.length} players</span>${g.type === 'trivia' ? `<span class="gh-sep"></span><span>first to ${TRIVIA_TARGET}</span>` : ''}</div>`;
   return `<div class="game-head"><span class="gh-game">${esc(info.name)}</span><span class="gh-sep"></span>
     <span>${esc(nm(g.a))} <span class="muted">vs</span> ${esc(nm(g.b))}</span><span class="gh-sep"></span>
     <span><span class="muted">for</span> <b>${esc(gift ? gift.name : '')}</b></span></div>`;
 }
 function duelHtml(items) {
-  return items.map(([id, txt, cls]) => `<div class="duel-p ${cls || ''} ${S.game.winner === id ? 'win' : ''}">
+  return items.map(([id, txt, cls, extra]) => `<div class="duel-p ${cls || ''} ${S.game.winner === id ? 'win' : ''}">
     ${S.game.group ? '' : `<div class="dp-role">${id === S.game.a ? 'stealer' : 'defender'}</div>`}
-    <div class="dp-name">${esc(nm(id))}</div><div class="dp-state">${txt}</div></div>`).join(S.game.group ? '' : '<div class="duel-vs">vs</div>');
+    <div class="dp-name">${esc(nm(id))}</div>${extra || ''}<div class="dp-state">${txt}</div></div>`).join(S.game.group ? '' : '<div class="duel-vs">vs</div>');
 }
 const rebusHtml = it => !it ? '' : it.image
   ? `<div class="rebus"><img src="${esc(it.image)}" alt=""></div>`
@@ -556,6 +556,8 @@ const roundOk = (g, r) => () => S.game === g && g.round === r && S.phase === 'ga
 
 const HG = {};
 
+// a group plays trivia over several questions: first correct answer takes the point
+const TRIVIA_TARGET = 3, TRIVIA_MS = 20000;
 HG.trivia = {
   init(g) {
     g.q = pick('trivia') || { q: 'no trivia questions — add some in js/content.js', choices: ['ok'], answer: 0 };
@@ -567,10 +569,27 @@ HG.trivia = {
       g.q = { ...g.q, choices: ch, answer: ch.indexOf(right) };
     }
     g.ans = {}; g.stage = 'ask';
+    if (g.group) {
+      g.score = g.score || {}; g.point = null;
+      g.deadline = Date.now() + TRIVIA_MS;
+      const ok = roundOk(g, g.round);
+      later(TRIVIA_MS, () => { if (ok() && g.stage === 'ask' && !g.winner) this.next(g); });
+    }
+  },
+  // group only: show the answer for a moment, then the next question
+  next(g) {
+    g.stage = 'reveal'; commit();
+    const ok = roundOk(g, g.round);
+    later(3500, () => { if (ok() && !g.winner) newRound(); });
   },
   view(g, pid, role) {
     const v = { q: g.q.q, choices: g.q.choices || null, stage: g.stage };
     if (g.ans[pid]) v.mine = { v: g.ans[pid].v, ok: g.ans[pid].ok };
+    if (g.group) {
+      v.score = (g.score || {})[pid] || 0; v.target = TRIVIA_TARGET;
+      v.remain = Math.max(0, g.deadline - Date.now());
+      v.point = g.point ? { name: nm(g.point), you: g.point === pid } : null;
+    }
     if (g.stage === 'reveal') v.correct = g.q.choices ? g.q.answer : (g.q.answers || [])[0];
     return v;
   },
@@ -579,6 +598,14 @@ HG.trivia = {
     const q = g.q;
     const ok = q.choices ? Number(m.v) === q.answer : (q.answers || []).some(a => WE.squash(a) && WE.squash(a) === WE.squash(m.v));
     g.ans[pid] = { v: q.choices ? Number(m.v) : String(m.v).slice(0, 80), ok };
+    if (g.group) {
+      if (ok) {
+        g.point = pid; g.score[pid] = (g.score[pid] || 0) + 1;
+        if (g.score[pid] >= TRIVIA_TARGET) { g.stage = 'reveal'; finish(pid); } else this.next(g);
+      } else if (g.group.every(id => g.ans[id] || !online(id))) this.next(g);
+      else commit();
+      return;
+    }
     if (ok) { g.stage = 'reveal'; finish(pid); return; }
     if (g.ans[g.a] && g.ans[g.b]) {
       g.stage = 'reveal'; commit();
@@ -588,17 +615,22 @@ HG.trivia = {
   },
   build(root) {
     const g = S.game, q = g.q;
-    root.append(html(`<div class="g-trivia">${gameHead()}
+    root.append(html(`<div class="g-trivia ${g.group ? 'group' : ''}">${gameHead()}
       <h2 class="q-text center">${esc(q.q)}</h2>
+      ${g.group ? '<div class="q-time"><i></i></div>' : ''}
       ${q.choices ? `<div class="choices">${q.choices.map((c, i) => `<div class="choice" data-i="${i}"><b>${'ABCDEF'[i]}</b><span class="ch-t">${esc(c)}</span><span class="ch-who"></span></div>`).join('')}</div>`
         : '<div class="text-reveal center"></div>'}
-      <div class="duel"></div></div>`));
+      <div class="duel ${g.group ? 'group' : ''}"></div></div>`));
+    const bar = $('.q-time i', root);
+    // one steady shrink from the time that's left
+    if (bar) bar.animate([{ transform: `scaleX(${Math.max(0, g.deadline - Date.now()) / TRIVIA_MS})` }, { transform: 'scaleX(0)' }], { duration: Math.max(1, g.deadline - Date.now()), fill: 'forwards' });
     return () => {
       const g = S.game, rev = g.stage === 'reveal';
+      if (bar) bar.parentElement.classList.toggle('off', rev || !!g.winner);
       if (q.choices) {
         $$('.choice', root).forEach(el => {
           const i = +el.dataset.i;
-          const who = [g.a, g.b].filter(id => g.ans[id] && g.ans[id].v === i).map(nm);
+          const who = contestants(g).filter(id => g.ans[id] && g.ans[id].v === i).map(nm);
           el.classList.toggle('correct', rev && i === q.answer);
           el.classList.toggle('wrong', rev && who.length > 0 && i !== q.answer);
           el.querySelector('.ch-who').textContent = rev ? who.join(' · ') : '';
@@ -607,8 +639,14 @@ HG.trivia = {
         const t = $('.text-reveal', root);
         t.textContent = rev ? `answer: ${(q.answers || [])[0] || ''}` : '';
       }
-      $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
+      $('.duel', root).innerHTML = duelHtml(contestants(g).map(id => {
         const a = g.ans[id];
+        if (g.group) {
+          const n = (g.score || {})[id] || 0;
+          const dots = `<div class="dp-score">${Array.from({ length: TRIVIA_TARGET }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</div>`;
+          const over = rev || g.winner;
+          return [id, g.point === id ? '✓ got it first' : a && !a.ok ? '✗ wrong' : over ? '—' : 'thinking…', g.point === id ? 'good' : a && !a.ok ? 'bad' : '', dots];
+        }
         if (!a) return [id, rev ? '—' : 'thinking…', ''];
         if (!rev) return [id, '✗ wrong', 'bad'];
         return [id, a.ok ? '✓ got it first' : `✗ ${q.choices ? 'wrong' : esc(a.v)}`, a.ok ? 'good' : 'bad'];
@@ -692,23 +730,47 @@ HG.rebus = raceGame('rebus');
 HG.memory = {
   init(g) {
     const faces = WE.shuffle(WE.FACES).slice(0, 10);
-    g.decks = { [g.a]: WE.shuffle([...faces, ...faces]), [g.b]: WE.shuffle([...faces, ...faces]) };
-    g.boards = { [g.a]: { rev: [], mat: [], moves: 0 }, [g.b]: { rev: [], mat: [], moves: 0 } };
+    g.decks = {}; g.boards = {};
+    for (const id of contestants(g)) { g.decks[id] = WE.shuffle([...faces, ...faces]); g.boards[id] = { rev: [], mat: [], moves: 0 }; }
+    g.t0 = Date.now(); g.fin = {};   // group: everyone's finishing time
   },
-  view(g, pid, role) { return (role === 'a' || role === 'b') ? { deck: g.decks[pid] } : {}; },
+  // group: by finishing time, then whoever found the most pairs (a winner picked by the host goes first)
+  ranked(g) {
+    const key = id => g.winner === id ? -1 : g.fin[id] ?? 1e12 - g.boards[id].mat.length;
+    return [...g.group].sort((x, y) => key(x) - key(y));
+  },
+  // group: stop waiting for whoever is still going
+  end() {
+    const g = S.game;
+    if (S.phase === 'game' && g && g.type === 'memory' && g.group && !g.winner && Object.keys(g.fin).length) finish(this.ranked(g)[0]);
+  },
+  view(g, pid, role) {
+    if (role !== 'a' && role !== 'b' && role !== 'p') return {};
+    const v = { deck: g.decks[pid] };
+    if (g.group) {
+      v.of = g.group.length;
+      if (g.fin[pid] != null || g.winner) v.place = this.ranked(g).indexOf(pid) + 1;
+      if (g.fin[pid] != null) v.time = g.fin[pid];
+    }
+    return v;
+  },
   msg(g, pid, m) {
-    if (m.k !== 'mem' || g.winner || !isContestant(pid)) return;
+    if (m.k !== 'mem' || g.winner || !isContestant(pid) || (g.group && g.fin[pid] != null)) return;
     const deck = g.decks[pid];
     const idx = a => (Array.isArray(a) ? a : []).map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < 20);
     const mat = [...new Set(idx(m.mat))];
     // only accept genuine pairs
     const valid = mat.filter(i => mat.some(j => j !== i && deck[j] === deck[i]));
     g.boards[pid] = { rev: idx(m.rev).slice(0, 2), mat: valid, moves: +m.moves || 0 };
-    if (valid.length >= 20) finish(pid); else commit();
+    if (valid.length < 20) { commit(); return; }
+    if (!g.group) { finish(pid); return; }
+    g.fin[pid] = Date.now() - g.t0;
+    if (g.group.every(id => g.fin[id] != null)) finish(this.ranked(g)[0]); else commit();
   },
   build(root) {
     const g = S.game;
-    root.append(html(`<div class="g-memory">${gameHead()}<div class="mboards">${[g.a, g.b].map(id => `
+    const ids = contestants(g), n = ids.length, cols = n <= 4 ? n : Math.max(4, Math.ceil(n / 2));
+    root.append(html(`<div class="g-memory ${g.group ? 'group' : ''}" style="--cols:${cols};--rows:${Math.ceil(n / cols)}">${gameHead()}<div class="ranking hidden"></div><div class="mboards">${ids.map(id => `
       <div class="mboard" data-id="${esc(id)}"><div class="mb-head"><span class="mb-name">${esc(nm(id))}</span><span class="mb-pairs"></span></div>
       <div class="mgrid host">${g.decks[id].map(e => `<div class="mcell"><span class="em">${e}</span></div>`).join('')}</div></div>`).join('')}
       </div></div>`));
@@ -720,9 +782,20 @@ HG.memory = {
           c.classList.toggle('up', b.rev.includes(i) || b.mat.includes(i));
           c.classList.toggle('matched', b.mat.includes(i));
         });
-        $('.mb-pairs', el).textContent = `${b.mat.length / 2} / 10 pairs`;
-        el.classList.toggle('won', g.winner === id);
+        const fin = g.group && g.fin[id] != null;
+        $('.mb-pairs', el).textContent = fin ? `${WE.ord(HG.memory.ranked(g).indexOf(id) + 1)} · ${WE.clock(g.fin[id])}` : g.group ? `${b.mat.length / 2} / 10` : `${b.mat.length / 2} / 10 pairs`;
+        el.classList.toggle('won', g.winner === id || fin);
       });
+      if (!g.group) return;
+      $('.mboards', root).classList.toggle('hidden', !!g.winner);
+      const rk = $('.ranking', root);
+      rk.classList.toggle('hidden', !g.winner);
+      if (g.winner) {
+        const r = HG.memory.ranked(g);
+        rk.style.gridTemplateRows = `repeat(${r.length > 8 ? Math.ceil(r.length / 2) : r.length}, auto)`;
+        rk.innerHTML = r.map((id, i) => `<div class="rk ${i ? '' : 'first'}"><span class="rk-n">${WE.ord(i + 1)}</span><span class="rk-name">${esc(nm(id))}</span>
+          <span class="rk-t">${g.fin[id] != null ? WE.clock(g.fin[id]) : `${g.boards[id].mat.length / 2} / 10 pairs`}</span></div>`).join('');
+      }
     };
   },
 };
@@ -1106,7 +1179,8 @@ function renderControls() {
   if (over) h = `<b>${esc(nm(S.game.winner))} won</b><button class="primary" data-c="again">play again</button><button class="ghost" data-c="done">done</button>`;
   else if (S.game && ['intro', 'countdown', 'game'].includes(S.phase)) {
     const g = S.game;
-    h = `${contestants(g).map(id => `<button class="ghost sm" data-c="award" data-id="${esc(id)}">award to ${esc(nm(id))}</button>`).join('')}
+    const waiting = g.group && g.type === 'memory' && S.phase === 'game' && Object.keys(g.fin || {}).length;
+    h = `${waiting ? '<button class="primary sm" data-c="end">show results now</button>' : ''}${contestants(g).map(id => `<button class="ghost sm" data-c="award" data-id="${esc(id)}">award to ${esc(nm(id))}</button>`).join('')}
       ${S.phase === 'game' ? '<button class="ghost sm" data-c="restart">restart</button>' : ''}
       <button class="ghost sm" data-c="regame">change game</button>`;
   }
@@ -1310,7 +1384,7 @@ function buildIntro(root) {
   const card = (id, role) => `<div class="vs-card" data-id="${esc(id)}">${role ? `<div class="vs-role">${role}</div>` : ''}<div class="vs-name">${esc(nm(id))}</div><div class="vs-ready"></div></div>`;
   root.append(html(`<div class="intro">
     <h1 class="display center">${esc(info.name)}</h1>
-    <p class="sub center rules">${esc(info.rules)}</p>
+    <p class="sub center rules">${esc((g.group && info.groupRules) || info.rules)}</p>
     ${g.group ? `<div class="versus group">${g.group.map(id => card(id)).join('')}</div>`
       : `<div class="versus">${card(g.a, 'stealer')}<div class="vs-mid">vs</div>${card(g.b, 'defender')}</div>
     <div class="for">for <b>${esc(gift ? gift.name : '')}</b></div>`}
@@ -1455,6 +1529,7 @@ function boot() {
     const b = e.target.closest('[data-c]'); if (!b) return;
     if (b.dataset.c === 'award') award(b.dataset.id);
     if (b.dataset.c === 'again') playAgain();
+    if (b.dataset.c === 'end') HG.memory.end();
     if (b.dataset.c === 'done' && S.test && S.phase === 'game' && S.game.winner) toResult();
     if (b.dataset.c === 'restart') restartRound();
     if (b.dataset.c === 'regame') differentGame();

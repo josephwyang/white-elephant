@@ -1129,7 +1129,7 @@ function qrSvg(url) {
   catch (e) { console.warn(e); return '<div class="muted">qr unavailable</div>'; }
 }
 
-const DICE = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5"/><g fill="currentColor" stroke="none"><circle cx="8" cy="8" r="1.6"/><circle cx="16" cy="8" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="8" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/></g></svg>';
+const DICE = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><g fill="var(--bg)"><circle cx="8" cy="8" r="1.6"/><circle cx="16" cy="8" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="8" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/></g></svg>';
 function buildLobby(root) {
   const url = joinUrl();
   root.append(html(`<div class="lobby">
@@ -1165,8 +1165,7 @@ function buildLobby(root) {
     if (!S.test) return;
     dice.classList.toggle('hidden', S.players.length < 2);
     $$('.test-pick [data-t]', root).forEach(b => { b.disabled = !testPlayers(b.dataset.t || null); });
-    $('.pick-hint', root).textContent = S.players.length < 2 ? ''
-      : !sel.length ? 'click names to choose who plays'
+    $('.pick-hint', root).textContent = S.players.length < 2 || !sel.length ? ''
       : sel.length === 1 ? 'pick at least one more'
       : sel.length === 2 ? `${nm(sel[0])} steals from ${nm(sel[1])}`
       : `${sel.length} players — reaction only`;

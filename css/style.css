@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1798688979); mask-image: url(../assets/icons/gift-open.svg?v=1798688979); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1798689198); mask-image: url(../assets/icons/gift-open.svg?v=1798689198); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -167,8 +167,8 @@ body.host { height: 100vh; overflow: hidden; }
 .chip.can-pick:hover { border-color: var(--line-2); }
 .chip.can-pick.picked { border-color: var(--accent); background: var(--accent-soft); }
 .pick-row { display: flex; align-items: center; gap: 14px; min-height: 48px; }
-.dice-btn { width: 48px; height: 48px; flex: none; display: grid; place-items: center; font-size: 26px; border-radius: 14px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); transition: border-color .15s, background .15s; }
-.dice-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.dice-btn { flex: none; display: grid; place-items: center; font-size: 40px; color: #fff; transition: opacity .15s; }
+.dice-btn:hover { opacity: .8; }
 .dice-btn .roll { animation: dice-roll .45s var(--ease); }
 @keyframes dice-roll { from { transform: rotate(-360deg) scale(.7); } }
 .pick-hint { min-height: 1.4em; font-size: 16px; font-weight: 500; }

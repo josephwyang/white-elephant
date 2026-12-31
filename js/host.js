@@ -27,7 +27,9 @@ const canSteal = g => !!g && !isLocked(g) && g.id !== S.blocked;
 const online = id => { const c = conns.get(id); return !!(c && c.open); };
 const stealTargets = () => S.players.filter(p => p.id !== S.active && p.giftId && G(p.giftId));
 const anyStealable = () => stealTargets().some(p => canSteal(G(p.giftId)));
-const isContestant = pid => S.game && (pid === S.game.a || pid === S.game.b);
+// normally the stealer and the defender; an arcade reaction game can have a whole group
+const contestants = g => g.group || [g.a, g.b];
+const isContestant = pid => !!S.game && contestants(S.game).includes(pid);
 // who brought a gift (older saves only stored the name)
 const giverOf = g => g.fromId || ((S.players.find(p => p.name === g.from) || {}).id) || null;
 const broughtOpened = pid => S.gifts.some(g => giverOf(g) === pid);
@@ -35,7 +37,7 @@ const giftPub = g => ({ name: g.name, from: g.from, left: Math.max(0, 2 - g.stea
 
 function fresh(room, players = []) {
   return { v: 1, room, phase: 'lobby', players, gifts: [], order: [], active: null, blocked: null, chain: false,
-    revealPid: null, lastGift: null, steal: null, die: null, game: null, result: null, count: 0, notice: '', used: {} };
+    revealPid: null, lastGift: null, steal: null, die: null, game: null, result: null, count: 0, notice: '', used: {}, sel: [] };
 }
 
 // ───────────────────────── persistence / commit ─────────────────────────
@@ -175,7 +177,8 @@ function statusLine() {
     case 'opened': { const g = G(S.lastGift); return g ? `${a} opened ${g.name}` : ''; }
     case 'pick': return `${a} is about to steal…`;
     case 'die': return `${nm(st.stealer)} is stealing ${gname} from ${nm(st.victim)}`;
-    case 'intro': case 'countdown': case 'game': return `${nm(st.stealer)} vs ${nm(st.victim)} — ${GAMES[S.game.type].name}`;
+    case 'intro': case 'countdown': case 'game': if (S.game.group) return `${S.game.group.length} players — ${GAMES[S.game.type].name}`;
+      return `${nm(st.stealer)} vs ${nm(st.victim)} — ${GAMES[S.game.type].name}`;
     case 'result': return S.result.winner === st.stealer ? `${nm(st.stealer)} stole the ${gname}` : `${nm(st.victim)} kept the ${gname}`;
     case 'over': return 'that’s a wrap!';
   }
@@ -206,9 +209,11 @@ function viewFor(pid) {
   if (S.game && ['intro', 'countdown', 'game'].includes(S.phase)) {
     const gm = S.game;
     let role = pid === gm.a ? 'a' : pid === gm.b ? 'b' : null;
+    if (gm.group) role = gm.group.includes(pid) ? 'p' : null;
     if (!role && gm.type === 'feud' && (S.phase !== 'game' || (gm.aud || []).includes(pid))) role = 'aud';
     const rd = gm.ready || {};
     v.game = { type: gm.type, round: gm.round || 0, role, ready: { me: !!rd[pid], a: !!rd[gm.a], b: !!rd[gm.b] }, winner: gm.winner ? { name: nm(gm.winner), you: gm.winner === pid } : null };
+    if (gm.group) v.game.waiting = gm.group.filter(id => !rd[id]).length;
     if (S.phase === 'game' && role) Object.assign(v.game, HG[gm.type].view(gm, pid, role));
     if (S.phase === 'countdown') v.count = S.count;
   }
@@ -321,11 +326,11 @@ function startIntro(type) {
 // Both contestants tap ready on their phones; the game starts once both have.
 function markReady(pid) {
   const g = S.game;
-  if (S.phase !== 'intro' || !g || (pid !== g.a && pid !== g.b)) return;
+  if (S.phase !== 'intro' || !g || !isContestant(pid)) return;
   g.ready = g.ready || {};
   if (g.ready[pid]) return;
   g.ready[pid] = true; commit();
-  if (g.ready[g.a] && g.ready[g.b]) later(500, beginGame);
+  if (contestants(g).every(id => g.ready[id])) later(500, beginGame);
 }
 function beginGame() {
   if (S.phase !== 'intro') return;
@@ -379,23 +384,54 @@ function differentGame() {
   S.die = { rollId: (S.die && S.die.rollId) || 0, rolling: false, face: null };
   commit();
 }
-// Arcade mode: the first two players play a steal for a dummy gift; roles alternate each run.
+// Arcade mode: who plays is picked by clicking names in the lobby.
+const selected = () => (S.sel || []).filter(P);
+function toggleSelect(id) {
+  if (!S.test || S.phase !== 'lobby' || !P(id)) return;
+  const sel = selected();
+  S.sel = sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id];
+  commit();
+}
+// Who would play this game right now (null = the selection doesn't fit it).
+// Nobody selected: the first two players, or everyone connected for reaction.
+function testPlayers(type) {
+  const sel = selected();
+  if (sel.length) return sel.length === 2 || (sel.length > 2 && type === 'reaction') ? sel : null;
+  const all = S.players.map(p => p.id);
+  if (all.length < 2) return null;
+  const on = all.filter(online);
+  return type === 'reaction' && on.length > 2 ? on : all.slice(0, 2);
+}
+// Two players play a steal for a dummy gift (roles alternate each run); 3+ play reaction as a free-for-all.
 function startTest(type) {
-  if (S.phase !== 'lobby' || S.players.length < 2) return;
+  if (S.phase !== 'lobby') return;
+  const ids = testPlayers(type);
+  if (!ids) return;
   clearTimers(); history = [];
-  S.players.forEach(p => { p.revealed = false; p.giftId = null; });
-  const [a, b] = S.players;
-  a.revealed = b.revealed = true;
+  S.players.forEach(p => { p.revealed = ids.includes(p.id); p.giftId = null; });
+  const order = [...ids, ...S.players.map(p => p.id).filter(id => !ids.includes(id))];
+  const [a, b] = ids.map(P);
+  if (ids.length > 2) {
+    Object.assign(S, { order, gifts: [], active: null, blocked: null, chain: false, notice: '',
+      steal: { stealer: a.id, victim: b.id, gift: null }, die: null });
+    startIntro(type);
+    S.game.group = ids;
+    return;
+  }
   S.gifts = [{ id: 'test', name: 'test gift', from: '', steals: 0 }];
   b.giftId = 'test';
-  Object.assign(S, { order: S.players.map(p => p.id), active: a.id, blocked: null, chain: false, notice: '',
+  Object.assign(S, { order, active: a.id, blocked: null, chain: false, notice: '',
     steal: { stealer: a.id, victim: b.id, gift: 'test' }, die: { rollId: 0, rolling: false, face: null }, phase: 'die' });
   commit();
   if (type) startIntro(type);
 }
 function endTest(rotate = true) {
   clearTimers(); history = [];
-  if (rotate) S.players.push(S.players.shift());
+  if (rotate) {
+    S.sel = selected();
+    if (!S.sel.length) S.players.push(S.players.shift());
+    else if (S.sel.length === 2) S.sel.reverse();
+  }
   S.players.forEach(p => { p.revealed = false; p.giftId = null; });
   Object.assign(S, { phase: 'lobby', steal: null, game: null, result: null, die: null, gifts: [], order: [], active: null, revealPid: null });
   commit();
@@ -442,6 +478,7 @@ function resume() {
       const g = S.game;
       S.phase = 'intro';
       S.game = { type: g.type, a: g.a, b: g.b, round: g.round || 0, ties: g.ties || 0 };
+      if (g.group) S.game.group = g.group;
       break;
     }
   }
@@ -477,14 +514,15 @@ function pick(kind) {
 // ───────────────────────── mini-games (host side) ─────────────────────────
 function gameHead() {
   const g = S.game, info = GAMES[g.type], gift = G(S.steal.gift);
+  if (g.group) return `<div class="game-head"><span class="gh-game">${esc(info.name)}</span><span class="gh-sep"></span><span>${g.group.length} players</span></div>`;
   return `<div class="game-head"><span class="gh-game">${esc(info.name)}</span><span class="gh-sep"></span>
     <span>${esc(nm(g.a))} <span class="muted">vs</span> ${esc(nm(g.b))}</span><span class="gh-sep"></span>
     <span><span class="muted">for</span> <b>${esc(gift ? gift.name : '')}</b></span></div>`;
 }
 function duelHtml(items) {
   return items.map(([id, txt, cls]) => `<div class="duel-p ${cls || ''} ${S.game.winner === id ? 'win' : ''}">
-    <div class="dp-role">${id === S.game.a ? 'stealer' : 'defender'}</div>
-    <div class="dp-name">${esc(nm(id))}</div><div class="dp-state">${txt}</div></div>`).join('<div class="duel-vs">vs</div>');
+    ${S.game.group ? '' : `<div class="dp-role">${id === S.game.a ? 'stealer' : 'defender'}</div>`}
+    <div class="dp-name">${esc(nm(id))}</div><div class="dp-state">${txt}</div></div>`).join(S.game.group ? '' : '<div class="duel-vs">vs</div>');
 }
 const rebusHtml = it => !it ? '' : it.image
   ? `<div class="rebus"><img src="${esc(it.image)}" alt=""></div>`
@@ -834,41 +872,50 @@ HG.reaction = {
       later(delay, () => { if (ok() && g.stage === 'red') { g.stage = 'green'; commit(); } });
       later(delay + 8000, () => {
         if (!ok() || g.stage === 'done') return;
-        for (const id of [g.a, g.b]) if (g.res[id] == null) g.res[id] = 9999;
+        for (const id of contestants(g)) if (g.res[id] == null) g.res[id] = 9999;
         HG.reaction.resolve(g);
       });
     });
   },
+  // fastest first, then no tap, then too early
+  ranked(g) {
+    const score = id => g.res[id] === 'early' ? 1e6 : g.res[id] ?? 1e5;
+    return [...contestants(g)].sort((x, y) => score(x) - score(y));
+  },
   view(g, pid) {
     const v = { stage: g.stage, greenAt: g.greenAt, mine: g.res[pid] ?? null };
-    if (g.stage === 'done') v.res = [g.a, g.b].map(id => ({ name: nm(id), r: g.res[id] ?? null }));
+    if (g.stage === 'done' && g.group) {
+      const r = g.res[pid];
+      v.of = g.group.length;
+      if (typeof r === 'number' && r < 9999) v.place = 1 + g.group.filter(id => typeof g.res[id] === 'number' && g.res[id] < r).length;
+    } else if (g.stage === 'done') v.res = [g.a, g.b].map(id => ({ name: nm(id), r: g.res[id] ?? null }));
     return v;
   },
   msg(g, pid, m) {
     if (m.k !== 'tap' || !isContestant(pid) || g.res[pid] != null || g.winner) return;
     if (!['red', 'green'].includes(g.stage)) return;
     g.res[pid] = m.early ? 'early' : Math.max(1, Math.min(9999, Math.round(+m.ms || 9999)));
-    if (m.early || (g.res[g.a] != null && g.res[g.b] != null)) this.resolve(g); else commit();
+    const ids = contestants(g);
+    // over once everyone has tapped, or tapping early has left only one player in it
+    if (ids.every(id => g.res[id] != null) || ids.filter(id => g.res[id] !== 'early').length < 2) this.resolve(g); else commit();
   },
   resolve(g) {
     g.stage = 'done';
-    const ra = g.res[g.a], rb = g.res[g.b];
-    let w = null;
-    if (ra === 'early' && rb === 'early') w = null;
-    else if (ra === 'early') w = g.b;
-    else if (rb === 'early') w = g.a;
-    else if (ra !== rb) w = ra < rb ? g.a : g.b;
+    const alive = contestants(g).filter(id => g.res[id] !== 'early');
+    const best = Math.min(...alive.map(id => g.res[id] ?? 9999));
+    const top = alive.filter(id => (g.res[id] ?? 9999) === best);
+    const w = alive.length === 1 || (top.length === 1 && best < 9999) ? top[0] : null;   // null = dead heat, go again
     if (w) finish(w);
     else { commit(); const ok = roundOk(g, g.round); later(2500, () => { if (ok()) countIn(); }); }
   },
   build(root) {
-    root.append(html(`<div class="g-react">${gameHead()}<div class="rpanel"><div class="rp-big"></div></div><div class="duel"></div></div>`));
+    root.append(html(`<div class="g-react">${gameHead()}<div class="rpanel"><div class="rp-big"></div></div><div class="duel ${S.game.group ? 'group' : ''}"></div></div>`));
     return () => {
       const g = S.game;
       const panel = $('.rpanel', root);
       panel.className = 'rpanel ' + g.stage;
       $('.rp-big', root).textContent = g.stage === 'done' && g.winner ? `${nm(g.winner)} won` : ({ ready: 'ready', set: 'set', red: 'wait for green', green: 'GO!', done: 'dead heat!' }[g.stage] || '');
-      $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
+      $('.duel', root).innerHTML = duelHtml((g.group && g.stage === 'done' ? HG.reaction.ranked(g) : contestants(g)).map(id => {
         const r = g.res[id];
         if (r == null) return [id, g.stage === 'done' ? '—' : (g.stage === 'red' || g.stage === 'green') ? 'waiting…' : '', ''];
         if (r === 'early') return [id, 'too early!', 'bad'];
@@ -989,7 +1036,7 @@ function renderSide() {
     el.classList.toggle('active', id === S.active && S.phase !== 'over' && !!p.revealed);
     el.classList.toggle('locked', lockedNow);
     el.classList.toggle('has-gift', !!giftOf(P(id)));
-    el.classList.toggle('fight', !!inSteal && (id === S.steal.stealer || id === S.steal.victim));
+    el.classList.toggle('fight', !!inSteal && (S.game ? isContestant(id) : id === S.steal.stealer || id === S.steal.victim));
     if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
   });
 }
@@ -1031,8 +1078,7 @@ function renderControls() {
   let h = '';
   if (S.game && ['intro', 'countdown', 'game'].includes(S.phase)) {
     const g = S.game;
-    h = `      <button class="ghost sm" data-c="award" data-id="${esc(g.a)}">award to ${esc(nm(g.a))}</button>
-      <button class="ghost sm" data-c="award" data-id="${esc(g.b)}">award to ${esc(nm(g.b))}</button>
+    h = `${contestants(g).map(id => `<button class="ghost sm" data-c="award" data-id="${esc(id)}">award to ${esc(nm(id))}</button>`).join('')}
       ${S.phase === 'game' ? '<button class="ghost sm" data-c="restart">restart</button>' : ''}
       <button class="ghost sm" data-c="regame">change game</button>`;
   }
@@ -1065,20 +1111,31 @@ function buildLobby(root) {
       <div class="qr-card">${qrSvg(url)}</div>
       <div class="scan muted">scan to join</div>
     </div>
-    <div class="lobby-right"><div class="player-chips"></div></div>
+    <div class="lobby-right"><div class="player-chips"></div>${S.test ? '<div class="pick-hint muted"></div>' : ''}</div>
     ${S.test ? `<div class="start-btn test-pick"><button class="primary" data-t="">spin</button>${DIE_ORDER.map(k => `<button class="ghost" data-t="${k}">${esc(GAMES[k].name)}</button>`).join('')}</div>`
       : '<button class="primary xl start-btn">everyone’s in</button>'}</div>`));
   $('.start-btn', root).addEventListener('click', e => {
     if (!S.test) return startGame();
     const b = e.target.closest('[data-t]'); if (b) startTest(b.dataset.t || null);
   });
-  $('.player-chips', root).addEventListener('click', e => { const x = e.target.closest('[data-rm]'); if (x) removePlayer(x.dataset.rm); });
+  $('.player-chips', root).addEventListener('click', e => {
+    const x = e.target.closest('[data-rm]'); if (x) return removePlayer(x.dataset.rm);
+    const c = e.target.closest('[data-sel]'); if (c) toggleSelect(c.dataset.sel);
+  });
   return () => {
-    const chips = S.players.map(p => `<div class="chip ${online(p.id) ? 'on' : 'off'}"><span class="dot"></span>${esc(p.name)}<button class="x" data-rm="${esc(p.id)}" title="remove">×</button></div>`).join('')
+    const sel = S.test ? selected() : [];
+    const chips = S.players.map(p => `<div class="chip ${online(p.id) ? 'on' : 'off'} ${S.test ? 'can-pick' : ''} ${sel.includes(p.id) ? 'picked' : ''}" ${S.test ? `data-sel="${esc(p.id)}"` : ''}><span class="dot"></span>${esc(p.name)}<button class="x" data-rm="${esc(p.id)}" title="remove">×</button></div>`).join('')
       || '';
     const el = $('.player-chips', root);
     if (el._h !== chips) { el.innerHTML = chips; el._h = chips; }
     $('.start-btn', root).classList.toggle('hidden', S.players.length < 2);
+    if (!S.test) return;
+    $$('.test-pick [data-t]', root).forEach(b => { b.disabled = !testPlayers(b.dataset.t || null); });
+    $('.pick-hint', root).textContent = S.players.length < 2 ? ''
+      : !sel.length ? 'click names to choose who plays'
+      : sel.length === 1 ? 'pick at least one more'
+      : sel.length === 2 ? `${nm(sel[0])} steals from ${nm(sel[1])}`
+      : `${sel.length} players — reaction only`;
   };
 }
 
@@ -1215,23 +1272,21 @@ function buildDie(root) {
 
 function buildIntro(root) {
   const g = S.game, info = GAMES[g.type], gift = G(S.steal.gift);
+  const card = (id, role) => `<div class="vs-card" data-id="${esc(id)}">${role ? `<div class="vs-role">${role}</div>` : ''}<div class="vs-name">${esc(nm(id))}</div><div class="vs-ready"></div></div>`;
   root.append(html(`<div class="intro">
     <h1 class="display center">${esc(info.name)}</h1>
     <p class="sub center rules">${esc(info.rules)}</p>
-    <div class="versus">
-      <div class="vs-card vs-a"><div class="vs-role">stealer</div><div class="vs-name">${esc(nm(g.a))}</div><div class="vs-ready"></div></div>
-      <div class="vs-mid">vs</div>
-      <div class="vs-card vs-b"><div class="vs-role">defender</div><div class="vs-name">${esc(nm(g.b))}</div><div class="vs-ready"></div></div>
-    </div>
-    <div class="for">for <b>${esc(gift ? gift.name : '')}</b></div>
+    ${g.group ? `<div class="versus group">${g.group.map(id => card(id)).join('')}</div>`
+      : `<div class="versus">${card(g.a, 'stealer')}<div class="vs-mid">vs</div>${card(g.b, 'defender')}</div>
+    <div class="for">for <b>${esc(gift ? gift.name : '')}</b></div>`}
     <button class="ghost sm go">start now</button>
     <div class="countdown"></div></div>`));
   $('.go', root).addEventListener('click', beginGame);
   return () => {
     const cd = S.phase === 'countdown', rd = S.game.ready || {};
     $('.go', root).classList.toggle('hidden', cd);
-    for (const [sel, id] of [['.vs-a', S.game.a], ['.vs-b', S.game.b]]) {
-      const card = $(sel, root), on = cd || !!rd[id];
+    for (const card of $$('.vs-card', root)) {
+      const on = cd || !!rd[card.dataset.id];
       card.classList.toggle('is-ready', on);
       $('.vs-ready', card).textContent = on ? 'ready' : 'not ready';
     }

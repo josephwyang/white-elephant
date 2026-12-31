@@ -273,11 +273,12 @@ function sReady(r, v) {
   const info = GAMES[v.game.type];
   const roleTxt = v.game.role === 'a' ? `stealing <b class="hl">${esc(v.steal.gift)}</b> from ${esc(v.steal.b)}`
     : v.game.role === 'b' ? `defending <b class="hl">${esc(v.steal.gift)}</b> from ${esc(v.steal.a)}`
+    : v.game.role === 'p' ? 'fastest tap wins'
     : 'audience';
   r.append(html(`<div class="p-screen center"><div class="p-mid">
     <h1 class="p-title">${esc(info.name)}</h1>
     <p class="p-sub">${esc(info.rules)}</p><p class="p-role">${roleTxt}</p></div>
-    <div class="p-ready-wrap">${v.game.role === 'a' || v.game.role === 'b' ? '<button class="primary xl p-ready">ready</button>' : ''}
+    <div class="p-ready-wrap">${v.game.role !== 'aud' ? '<button class="primary xl p-ready">ready</button>' : ''}
     <p class="p-sub p-wait"></p></div>
     <div class="p-count"></div></div>`));
   const btn = $('.p-ready', r);
@@ -291,6 +292,7 @@ function sReady(r, v) {
     }
     const other = role === 'a' ? v.steal.b : v.steal.a, otherReady = role === 'a' ? rd.b : rd.a;
     $('.p-wait', r).textContent = counting ? ''
+      : role === 'p' ? (rd.me && v.game.waiting ? `waiting for ${v.game.waiting} more` : '')
       : (role === 'a' || role === 'b') ? (rd.me && !otherReady ? `waiting for ${other}` : '')
       : `waiting for ${[!rd.a && v.steal.a, !rd.b && v.steal.b].filter(Boolean).join(' & ') || 'start'}`;
     const c = $('.p-count', r);
@@ -538,7 +540,12 @@ PG.reaction = (r, v) => {
         const localGreen = g.greenAt + (Date.now() - v.now);   // host clock → local clock
         greenT = setTimeout(goGreen, Math.max(0, localGreen - Date.now()));
       }
-      if (g.stage === 'done' && g.res) {
+      if (g.stage === 'done' && g.of) {   // group game: show where you came
+        clearTimeout(greenT);
+        const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10] || 'th');
+        set('done', g.winner ? (g.winner.you ? 'you win!' : `${g.winner.name} wins`) : 'tie — again!',
+          g.mine === 'early' ? 'too early' : g.place ? `${g.mine} ms   ·   ${ord(g.place)} of ${g.of}` : g.mine == null ? '' : 'no tap');
+      } else if (g.stage === 'done' && g.res) {
         clearTimeout(greenT);
         const fmt = x => x.r === 'early' ? 'too early' : x.r == null ? '—' : x.r >= 9999 ? 'no tap' : `${x.r} ms`;
         set('done', g.winner ? (g.winner.you ? 'you win!' : `${g.winner.name} wins`) : 'tie — again!', g.res.map(x => `${x.name}: ${fmt(x)}`).join('   ·   '));

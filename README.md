@@ -43,7 +43,7 @@ Undo, QR and Home sit in the top-right corner and appear when you hover there.
 Family Feud is skipped on the wheel (and greyed out for Player's choice) when nobody else is connected to be the audience.
 
 ## Arcade mode
-Open **`/arcade.html`** to play any mini-game on its own. Phones scan the QR code. Click names on the TV to choose who plays, then press a game's button (everyone playing taps **ready** to start it), or **spin** to spin the wheel from a phone.
+Open **`/arcade.html`** to play any mini-game on its own. Phones scan the QR code. Click names on the TV to choose who plays (or the dice to pick two at random), then press a game's button (everyone playing taps **ready** to start it), or **spin** to spin the wheel from a phone.
 
 - **Two selected:** the first one you click steals a dummy gift from the second, and the two swap roles each run.
 - **Three or more selected:** only **reaction** is available. Everyone plays at once and the fastest tap wins. Tapping early knocks you out while the rest play on.

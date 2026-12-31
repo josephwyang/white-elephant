@@ -401,6 +401,19 @@ function toggleSelect(id) {
   S.sel = sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id];
   commit();
 }
+// Dice button: two random connected players in random order, never the same pair twice in a row if there are others.
+function randomPair() {
+  if (!S.test || S.phase !== 'lobby') return;
+  const on = S.players.filter(p => online(p.id)).map(p => p.id);
+  const pool = on.length >= 2 ? on : S.players.map(p => p.id);
+  if (pool.length < 2) return;
+  const cur = selected();
+  let pair;
+  do pair = WE.shuffle(pool).slice(0, 2);
+  while (pool.length > 2 && cur.length === 2 && pair.every(id => cur.includes(id)));
+  S.sel = pair;
+  commit();
+}
 // Who would play this game right now (null = the selection doesn't fit it).
 // Nobody selected: the first two players, or everyone connected for reaction.
 function testPlayers(type) {
@@ -1116,6 +1129,7 @@ function qrSvg(url) {
   catch (e) { console.warn(e); return '<div class="muted">qr unavailable</div>'; }
 }
 
+const DICE = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5"/><g fill="currentColor" stroke="none"><circle cx="8" cy="8" r="1.6"/><circle cx="16" cy="8" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="8" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/></g></svg>';
 function buildLobby(root) {
   const url = joinUrl();
   root.append(html(`<div class="lobby">
@@ -1124,12 +1138,18 @@ function buildLobby(root) {
       <div class="qr-card">${qrSvg(url)}</div>
       <div class="scan muted">scan to join</div>
     </div>
-    <div class="lobby-right"><div class="player-chips"></div>${S.test ? '<div class="pick-hint muted"></div>' : ''}</div>
+    <div class="lobby-right"><div class="player-chips"></div>${S.test ? `<div class="pick-row"><button class="dice-btn" title="pick two random players" aria-label="pick two random players">${DICE}</button><div class="pick-hint muted"></div></div>` : ''}</div>
     ${S.test ? `<div class="start-btn test-pick"><button class="primary" data-t="">spin</button>${DIE_ORDER.map(k => `<button class="ghost" data-t="${k}">${esc(GAMES[k].name)}</button>`).join('')}</div>`
       : '<button class="primary xl start-btn">everyone’s in</button>'}</div>`));
   $('.start-btn', root).addEventListener('click', e => {
     if (!S.test) return startGame();
     const b = e.target.closest('[data-t]'); if (b) startTest(b.dataset.t || null);
+  });
+  const dice = $('.dice-btn', root);
+  if (dice) dice.addEventListener('click', () => {
+    const i = dice.firstElementChild;
+    i.classList.remove('roll'); void i.getBoundingClientRect(); i.classList.add('roll');
+    randomPair();
   });
   $('.player-chips', root).addEventListener('click', e => {
     const x = e.target.closest('[data-rm]'); if (x) return removePlayer(x.dataset.rm);
@@ -1143,6 +1163,7 @@ function buildLobby(root) {
     if (el._h !== chips) { el.innerHTML = chips; el._h = chips; }
     $('.start-btn', root).classList.toggle('hidden', S.players.length < 2);
     if (!S.test) return;
+    dice.classList.toggle('hidden', S.players.length < 2);
     $$('.test-pick [data-t]', root).forEach(b => { b.disabled = !testPlayers(b.dataset.t || null); });
     $('.pick-hint', root).textContent = S.players.length < 2 ? ''
       : !sel.length ? 'click names to choose who plays'

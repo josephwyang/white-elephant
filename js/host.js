@@ -356,6 +356,7 @@ function finish(wid) {
   if (!g || g.winner) return;
   g.winner = wid;
   commit();
+  if (g.group) return;   // group scores stay up until the host moves on
   later(3000, () => { if (S.game === g && g.winner === wid && S.phase === 'game') toResult(); });
 }
 // The winner has had their moment on screen; settle the steal and move on (no continue button).
@@ -368,7 +369,7 @@ function toResult() {
 function award(id) {
   if (!S.game || !['intro', 'countdown', 'game'].includes(S.phase)) return;
   clearTimers();
-  if (S.phase === 'game') { S.game.winner = null; finish(id); return; }
+  if (S.phase === 'game') { S.game.winner = null; if (S.game.group) S.game.stage = 'done'; finish(id); return; }
   S.game.winner = id;
   toResult();
 }
@@ -476,6 +477,7 @@ function resume() {
     case 'countdown': S.phase = 'intro'; break;
     case 'game': {
       const g = S.game;
+      if (g.group && g.winner) break;   // keep the scores up through a refresh
       S.phase = 'intro';
       S.game = { type: g.type, a: g.a, b: g.b, round: g.round || 0, ties: g.ties || 0 };
       if (g.group) S.game.group = g.group;
@@ -909,11 +911,15 @@ HG.reaction = {
     else { commit(); const ok = roundOk(g, g.round); later(2500, () => { if (ok()) countIn(); }); }
   },
   build(root) {
-    root.append(html(`<div class="g-react">${gameHead()}<div class="rpanel"><div class="rp-big"></div></div><div class="duel ${S.game.group ? 'group' : ''}"></div></div>`));
+    root.append(html(`<div class="g-react">${gameHead()}<div class="rpanel"><div class="rp-big"></div></div><div class="duel ${S.game.group ? 'group' : ''}"></div>
+      <div class="react-next hidden"><button class="primary again">play again</button><button class="ghost done">done</button></div></div>`));
+    $('.again', root).addEventListener('click', () => { if (S.phase === 'game' && S.game.winner) countIn(); });
+    $('.react-next .done', root).addEventListener('click', () => { if (S.phase === 'game' && S.game.winner) toResult(); });
     return () => {
       const g = S.game;
       const panel = $('.rpanel', root);
       panel.className = 'rpanel ' + g.stage;
+      $('.react-next', root).classList.toggle('hidden', !(g.group && g.winner));
       $('.rp-big', root).textContent = g.stage === 'done' && g.winner ? `${nm(g.winner)} won` : ({ ready: 'ready', set: 'set', red: 'wait for green', green: 'GO!', done: 'dead heat!' }[g.stage] || '');
       $('.duel', root).innerHTML = duelHtml((g.group && g.stage === 'done' ? HG.reaction.ranked(g) : contestants(g)).map(id => {
         const r = g.res[id];

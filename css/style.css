@@ -22,7 +22,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
 .ico { display: inline-block; width: 1em; height: 1em; background-color: currentColor; flex: none;
   -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .ico-gift { -webkit-mask-image: url(../assets/icons/gift.svg); mask-image: url(../assets/icons/gift.svg); }
-.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1798685334); mask-image: url(../assets/icons/gift-open.svg?v=1798685334); }
+.ico-gift-open { -webkit-mask-image: url(../assets/icons/gift-open.svg?v=1798686153); mask-image: url(../assets/icons/gift-open.svg?v=1798686153); }
 .ico-devil { -webkit-mask-image: url(../assets/icons/devil.svg); mask-image: url(../assets/icons/devil.svg); }
 .muted { color: var(--muted); }
 .center { text-align: center; }
@@ -403,6 +403,8 @@ body.host { height: 100vh; overflow: hidden; }
 .rpanel.red { background: var(--red); border-color: var(--red); }
 .rpanel.green { background: var(--green); border-color: var(--green); color: #04150d; }
 .rpanel.red .rp-sub, .rpanel.green .rp-sub { color: rgba(0,0,0,.55); }
+
+.react-next { display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
 
 /* rps */
 .rps-duel { display: flex; align-items: center; justify-content: center; gap: 30px; margin-top: 26px; }

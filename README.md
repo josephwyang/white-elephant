@@ -46,10 +46,10 @@ Family Feud is skipped on the wheel (and greyed out for Player's choice) when no
 Open **`/arcade.html`** to play any mini-game on its own. Phones scan the QR code. Click names on the TV to choose who plays, then press a game's button (everyone playing taps **ready** to start it), or **spin** to spin the wheel from a phone.
 
 - **Two selected:** the first one you click steals a dummy gift from the second, and the two swap roles each run.
-- **Three or more selected:** only **reaction** is available. Everyone plays at once and the fastest tap wins. Tapping early knocks you out while the rest play on. The scores stay up until you press **play again** or **done**.
+- **Three or more selected:** only **reaction** is available. Everyone plays at once and the fastest tap wins. Tapping early knocks you out while the rest play on.
 - **Nobody selected:** the first two phones play, or everyone connected for reaction.
 
- A few seconds after someone wins, it goes back to the game buttons.
+ The result stays on the TV until you press **play again** (same players, another round) or **done** (back to the game buttons).
 
 ## Adding your own questions
 Edit **`js/content.js`**. It holds the trivia questions, unscramble words, rebus puzzles (put images in `assets/rebus/`) and feud prompts.

@@ -356,7 +356,7 @@ function finish(wid) {
   if (!g || g.winner) return;
   g.winner = wid;
   commit();
-  if (g.group) return;   // group scores stay up until the host moves on
+  if (S.test) return;   // arcade results stay up until the host presses play again or done
   later(3000, () => { if (S.game === g && g.winner === wid && S.phase === 'game') toResult(); });
 }
 // The winner has had their moment on screen; settle the steal and move on (no continue button).
@@ -366,10 +366,18 @@ function toResult() {
   S.phase = 'result';
   continueResult();
 }
+// Arcade: same players, same game, fresh round.
+function playAgain() {
+  const g = S.game;
+  if (!S.test || S.phase !== 'game' || !g || !g.winner) return;
+  if (g.type === 'rps') g.type = 'feud';   // rps only ever settles a feud
+  g.ties = 0; g.winner = null;
+  countIn();
+}
 function award(id) {
   if (!S.game || !['intro', 'countdown', 'game'].includes(S.phase)) return;
   clearTimers();
-  if (S.phase === 'game') { S.game.winner = null; if (S.game.group) S.game.stage = 'done'; finish(id); return; }
+  if (S.phase === 'game') { S.game.winner = null; if (S.game.type === 'reaction') S.game.stage = 'done'; finish(id); return; }
   S.game.winner = id;
   toResult();
 }
@@ -477,7 +485,7 @@ function resume() {
     case 'countdown': S.phase = 'intro'; break;
     case 'game': {
       const g = S.game;
-      if (g.group && g.winner) break;   // keep the scores up through a refresh
+      if (S.test && g.winner) break;   // keep the results up through a refresh
       S.phase = 'intro';
       S.game = { type: g.type, a: g.a, b: g.b, round: g.round || 0, ties: g.ties || 0 };
       if (g.group) S.game.group = g.group;
@@ -807,7 +815,7 @@ HG.feud = {
     $('.feud-accept', root).addEventListener('click', () => HG.feud.accept());
     $('.feud-aud', root).addEventListener('click', e => {
       const card = e.target.closest('.fcard'); const g = S.game;
-      if (!card || !g || g.stage === 'answer') return;
+      if (!card || !g || g.stage === 'answer' || g.winner) return;
       const id = card.dataset.id;
       if (g.order.indexOf(id) >= g.revealN) return;
       g.match[id] = cycle[(cycle.indexOf(g.match[id] || '') + 1) % cycle.length];
@@ -911,15 +919,11 @@ HG.reaction = {
     else { commit(); const ok = roundOk(g, g.round); later(2500, () => { if (ok()) countIn(); }); }
   },
   build(root) {
-    root.append(html(`<div class="g-react">${gameHead()}<div class="rpanel"><div class="rp-big"></div></div><div class="duel ${S.game.group ? 'group' : ''}"></div>
-      <div class="react-next hidden"><button class="primary again">play again</button><button class="ghost done">done</button></div></div>`));
-    $('.again', root).addEventListener('click', () => { if (S.phase === 'game' && S.game.winner) countIn(); });
-    $('.react-next .done', root).addEventListener('click', () => { if (S.phase === 'game' && S.game.winner) toResult(); });
+    root.append(html(`<div class="g-react">${gameHead()}<div class="rpanel"><div class="rp-big"></div></div><div class="duel ${S.game.group ? 'group' : ''}"></div></div>`));
     return () => {
       const g = S.game;
       const panel = $('.rpanel', root);
       panel.className = 'rpanel ' + g.stage;
-      $('.react-next', root).classList.toggle('hidden', !(g.group && g.winner));
       $('.rp-big', root).textContent = g.stage === 'done' && g.winner ? `${nm(g.winner)} won` : ({ ready: 'ready', set: 'set', red: 'wait for green', green: 'GO!', done: 'dead heat!' }[g.stage] || '');
       $('.duel', root).innerHTML = duelHtml((g.group && g.stage === 'done' ? HG.reaction.ranked(g) : contestants(g)).map(id => {
         const r = g.res[id];
@@ -1082,7 +1086,10 @@ function renderStage() {
 function renderControls() {
   const c = $('#controls');
   let h = '';
-  if (S.game && ['intro', 'countdown', 'game'].includes(S.phase)) {
+  const over = S.test && S.phase === 'game' && S.game && S.game.winner;
+  c.classList.toggle('arcade-over', !!over);
+  if (over) h = `<b>${esc(nm(S.game.winner))} won</b><button class="primary" data-c="again">play again</button><button class="ghost" data-c="done">done</button>`;
+  else if (S.game && ['intro', 'countdown', 'game'].includes(S.phase)) {
     const g = S.game;
     h = `${contestants(g).map(id => `<button class="ghost sm" data-c="award" data-id="${esc(id)}">award to ${esc(nm(id))}</button>`).join('')}
       ${S.phase === 'game' ? '<button class="ghost sm" data-c="restart">restart</button>' : ''}
@@ -1094,7 +1101,7 @@ function renderControls() {
 
 function renderBanner() {
   const b = $('#banner');
-  const w = S.phase === 'game' && S.game && !['reaction', 'trivia', 'rebus', 'unscramble', 'memory', 'feud'].includes(S.game.type) && S.game.winner;
+  const w = !S.test && S.phase === 'game' && S.game && !['reaction', 'trivia', 'rebus', 'unscramble', 'memory', 'feud'].includes(S.game.type) && S.game.winner;
   if (w) {
     const h = `<div class="banner-in"><span>${esc(nm(w))} won</span></div>`;
     if (b._h !== h) { b.innerHTML = h; b._h = h; }
@@ -1425,6 +1432,8 @@ function boot() {
   $('#controls').addEventListener('click', e => {
     const b = e.target.closest('[data-c]'); if (!b) return;
     if (b.dataset.c === 'award') award(b.dataset.id);
+    if (b.dataset.c === 'again') playAgain();
+    if (b.dataset.c === 'done' && S.test && S.phase === 'game' && S.game.winner) toResult();
     if (b.dataset.c === 'restart') restartRound();
     if (b.dataset.c === 'regame') differentGame();
   });

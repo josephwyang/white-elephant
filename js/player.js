@@ -541,12 +541,12 @@ PG.reaction = (r, v) => {
         greenT = setTimeout(goGreen, Math.max(0, localGreen - Date.now()));
       }
       if (g.stage === 'done' && g.of) {   // group game: show where you came
-        clearTimeout(greenT);
+        clearTimeout(greenT); tapped = true;   // ignore taps on the results
         const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10] || 'th');
         set('done', g.winner ? (g.winner.you ? 'you win!' : `${g.winner.name} wins`) : 'tie — again!',
           g.mine === 'early' ? 'too early' : g.place ? `${g.mine} ms   ·   ${ord(g.place)} of ${g.of}` : g.mine == null ? '' : 'no tap');
       } else if (g.stage === 'done' && g.res) {
-        clearTimeout(greenT);
+        clearTimeout(greenT); tapped = true;   // ignore taps on the results
         const fmt = x => x.r === 'early' ? 'too early' : x.r == null ? '—' : x.r >= 9999 ? 'no tap' : `${x.r} ms`;
         set('done', g.winner ? (g.winner.you ? 'you win!' : `${g.winner.name} wins`) : 'tie — again!', g.res.map(x => `${x.name}: ${fmt(x)}`).join('   ·   '));
       }

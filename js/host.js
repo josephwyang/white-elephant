@@ -27,7 +27,7 @@ const canSteal = g => !!g && !isLocked(g) && g.id !== S.blocked;
 const online = id => { const c = conns.get(id); return !!(c && c.open); };
 const stealTargets = () => S.players.filter(p => p.id !== S.active && p.giftId && G(p.giftId));
 const anyStealable = () => stealTargets().some(p => canSteal(G(p.giftId)));
-// normally the stealer and the defender; an arcade reaction game can have a whole group
+// normally the stealer and the defender; some arcade games can have a whole group
 const contestants = g => g.group || [g.a, g.b];
 const isContestant = pid => !!S.game && contestants(S.game).includes(pid);
 // who brought a gift (older saves only stored the name)
@@ -414,17 +414,18 @@ function randomPair() {
   S.sel = pair;
   commit();
 }
+const GROUP_GAMES = ['reaction', 'unscramble', 'rebus'];   // any number can play these at once
 // Who would play this game right now (null = the selection doesn't fit it).
-// Nobody selected: the first two players, or everyone connected for reaction.
+// Nobody selected: the first two players, or everyone connected for a group game.
 function testPlayers(type) {
   const sel = selected();
-  if (sel.length) return sel.length === 2 || (sel.length > 2 && type === 'reaction') ? sel : null;
+  if (sel.length) return sel.length === 2 || (sel.length > 2 && GROUP_GAMES.includes(type)) ? sel : null;
   const all = S.players.map(p => p.id);
   if (all.length < 2) return null;
   const on = all.filter(online);
-  return type === 'reaction' && on.length > 2 ? on : all.slice(0, 2);
+  return GROUP_GAMES.includes(type) && on.length > 2 ? on : all.slice(0, 2);
 }
-// Two players play a steal for a dummy gift (roles alternate each run); 3+ play reaction as a free-for-all.
+// Two players play a steal for a dummy gift (roles alternate each run); 3+ play a group game as a free-for-all.
 function startTest(type) {
   if (S.phase !== 'lobby') return;
   const ids = testPlayers(type);
@@ -635,14 +636,15 @@ function raceGame(kind) {
       const ans = (g.rebus.answers || [])[0] || '', sk = g.skip || {};
       return { rebus: { image: g.rebus.image, text: g.rebus.text }, wrong: g.wrong[pid] || 0,
         hint: g.hint || 0, mask: g.hint ? WE.hintMask(ans, g.hint) : '', skipped: !!sk[pid],
-        otherSkipped: !!sk[pid === g.a ? g.b : g.a], reveal: g.reveal ? ans.toLowerCase() : '' };
+        otherSkipped: contestants(g).some(id => id !== pid && sk[id]), skips: g.group ? { n: g.group.filter(id => sk[id]).length, of: g.group.length } : null, reveal: g.reveal ? ans.toLowerCase() : '' };
     },
     msg(g, pid, m) {
       if (m.k === 'skip' && kind === 'rebus') {
         if (g.winner || g.reveal || (g.hint || 0) < 3 || !isContestant(pid) || g.skip[pid]) return;
         g.skip[pid] = true;
-        if (g.skip[g.a] && g.skip[g.b]) {
-          // both gave up: show the answer for 2 s, then a fresh puzzle
+        // a phone that dropped out of a group game doesn't hold up the skip
+        if (contestants(g).every(id => g.skip[id] || (g.group && !online(id)))) {
+          // everyone gave up: show the answer for 2 s, then a fresh puzzle
           g.reveal = true; commit();
           const ok = roundOk(g, g.round);
           later(2000, () => { if (ok()) newRound(); });
@@ -662,8 +664,8 @@ function raceGame(kind) {
     build(root) {
       const g = S.game;
       const puzzle = kind === 'unscramble' ? tilesHtml(g.scr) : rebusHtml(g.rebus);
-      root.append(html(`<div class="g-race">${gameHead()}
-        ${puzzle}${kind === 'rebus' ? '<div class="race-hint center"></div>' : ''}<div class="race-answer center"></div><div class="duel"></div></div>`));
+      root.append(html(`<div class="g-race ${g.group ? 'group' : ''}">${gameHead()}
+        ${puzzle}${kind === 'rebus' ? '<div class="race-hint center"></div>' : ''}<div class="race-answer center"></div><div class="duel ${g.group ? 'group' : ''}"></div></div>`));
       return () => {
         const g = S.game;
         const solved = g.winner || g.reveal;
@@ -673,7 +675,7 @@ function raceGame(kind) {
           const h = $('.race-hint', root);
           h.textContent = !solved && g.hint ? WE.hintMask((g.rebus.answers || [])[0], g.hint) : '';
         }
-        $('.duel', root).innerHTML = duelHtml([g.a, g.b].map(id => {
+        $('.duel', root).innerHTML = duelHtml(contestants(g).map(id => {
           const last = (g.last || {})[id];
           const show = t => esc(kind === 'unscramble' ? t.toUpperCase() : t.toLowerCase());
           if (g.winner === id) return [id, last ? `✓ ${show(last)}` : '✓ solved it', 'good'];
@@ -1168,7 +1170,7 @@ function buildLobby(root) {
     $('.pick-hint', root).textContent = S.players.length < 2 || !sel.length ? ''
       : sel.length === 1 ? 'pick at least one more'
       : sel.length === 2 ? `${nm(sel[0])} steals from ${nm(sel[1])}`
-      : `${sel.length} players — reaction only`;
+      : `${sel.length} players`;
   };
 }
 

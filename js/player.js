@@ -273,7 +273,7 @@ function sReady(r, v) {
   const info = GAMES[v.game.type];
   const roleTxt = v.game.role === 'a' ? `stealing <b class="hl">${esc(v.steal.gift)}</b> from ${esc(v.steal.b)}`
     : v.game.role === 'b' ? `defending <b class="hl">${esc(v.steal.gift)}</b> from ${esc(v.steal.a)}`
-    : v.game.role === 'p' ? 'fastest tap wins'
+    : v.game.role === 'p' ? (v.game.type === 'reaction' ? 'fastest tap wins' : 'everyone plays at once')
     : 'audience';
   r.append(html(`<div class="p-screen center"><div class="p-mid">
     <h1 class="p-title">${esc(info.name)}</h1>
@@ -391,7 +391,8 @@ function racePG(kind) {
         const wrap = $('.p-skip-wrap', r);
         wrap.classList.toggle('hidden', !(g.hint >= 3) || !!g.winner || !!g.reveal);
         if (g.skipped) { skipBtn.disabled = true; skipBtn.textContent = 'skipped'; }
-        $('.p-skip-note', r).textContent = g.otherSkipped && !g.skipped ? 'the other player wants to skip' : '';
+        $('.p-skip-note', r).textContent = g.skips ? (g.skips.n ? `${g.skips.n} of ${g.skips.of} want to skip` : '')
+          : g.otherSkipped && !g.skipped ? 'the other player wants to skip' : '';
         if (g.reveal) {
           f.a.disabled = true;
           const fb = $('.p-feedback', r);
